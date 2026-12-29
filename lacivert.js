@@ -4,13 +4,17 @@
 // Kendi koyu teması olanlar: koyu gri zeminler doğrudan laciverte çevrilir.
 const { arananYazi } = require('./aramasayfasi');
 const { youtubeMu } = require('./youtuberenk');
+const ton = require('./ton');
 
 // Zemin rengi vermeyen sayfalar için, sayfa açılır açılmaz (önceliği düşük, siteninkini ezmez).
-const kademe = [];
-for (let g = 8; g <= 90; g++) kademe.push(`[data-voids="${g}"]{background-color:rgb(${[g * 0.7, g * 0.75, g * 1.35 + 10].map(Math.round)}) !important}`);
-for (let g = 200; g <= 255; g++) kademe.push(`[data-voids="${g}"]{background-color:rgb(${[10 + (255 - g) * 0.6, 11 + (255 - g) * 0.7, 30 + (255 - g) * 1.2].map(Math.round)}) !important}`);
-const CSS = 'html{background-color:light-dark(#ebebff,#0a0b1e)}' + kademe.join('')
-  + '[data-voids="r"]{background-image:linear-gradient(#050510a6,#050510a6) !important}';
+const stil = () => {
+  const kademe = [];
+  for (let g = 8; g <= 90; g++) kademe.push(`[data-voids="${g}"]{background-color:rgb(${ton.renk(g * 0.7, g * 0.75, g * 1.35 + 10)}) !important}`);
+  for (let g = 200; g <= 255; g++) kademe.push(`[data-voids="${g}"]{background-color:rgb(${ton.renk(10 + (255 - g) * 0.6, 11 + (255 - g) * 0.7, 30 + (255 - g) * 1.2)}) !important}`);
+  const zemin = ton.renk(10, 11, 30);
+  return `html{background-color:light-dark(rgb(${ton.acikHali(zemin)}),rgb(${zemin}))}` + kademe.join('')
+    + '[data-voids="r"]{background-image:linear-gradient(#050510a6,#050510a6) !important}';
+};
 
 // Büyük, düz ve renksiz (gri/beyaz) zeminleri işaretler. Küçük düğmelere ve renkli alanlara dokunmaz.
 const BASLAT = `(() => {
@@ -61,7 +65,7 @@ const js = (wc, code) => wc.executeJavaScriptInIsolatedWorld(DUNYA, [{ code }]).
 // did-navigate: yeni sayfa, eski stil onunla birlikte gitti.
 function zemin(wc, url) {
   anahtar.delete(wc);
-  if (uygunMu(url)) anahtar.set(wc, wc.insertCSS(CSS, { cssOrigin: 'user' }).catch(() => null));
+  if (uygunMu(url)) anahtar.set(wc, wc.insertCSS(stil(), { cssOrigin: 'user' }).catch(() => null));
 }
 function isaretle(wc) { if (!wc.isDestroyed() && uygunMu(wc.getURL())) js(wc, BASLAT); }
 async function degistir(wc, acik) {
@@ -69,8 +73,19 @@ async function degistir(wc, acik) {
   if (!uygunMu(url)) return;
   if (acik) { if (!anahtar.has(wc)) zemin(wc, url); return isaretle(wc); }
   js(wc, 'globalThis.__voids && globalThis.__voids.kapat()');
+  await sok(wc);
+}
+async function sok(wc) {
   const k = await anahtar.get(wc);
   anahtar.delete(wc);
   if (k && !wc.isDestroyed()) wc.removeInsertedCSS(k).catch(() => {});
 }
-module.exports = { zemin, isaretle, degistir };
+// Tarz değişince: işaretler aynı kalır, sadece renkler yenilenir.
+async function yenile(wc) {
+  const eski = anahtar.get(wc);
+  if (!eski) return;
+  zemin(wc, wc.getURL());
+  const k = await eski;
+  if (k && !wc.isDestroyed()) wc.removeInsertedCSS(k).catch(() => {});
+}
+module.exports = { zemin, isaretle, degistir, yenile };

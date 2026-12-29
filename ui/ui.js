@@ -88,6 +88,7 @@ function hatayiCiz(h) {
 
 window.voids.dinle('durum', (yeni) => {
   d = yeni;
+  temaUygula(d.tema);
   if (d.aktifId !== oncekiAktif) { duzenleniyor = false; oncekiAktif = d.aktifId; $('araYazi').value = ''; }
   sekmeleriCiz();
   sabitleriCiz();
@@ -109,6 +110,9 @@ window.voids.dinle('durum', (yeni) => {
   $('koyu').classList.toggle('acik', d.koyuMod);
   $('koyu').title = d.koyuMod ? 'Koyu mod açık. Kapatmak için bas' : 'Koyu mod kapalı. Açmak için bas'; $('koyu').setAttribute('aria-label', $('koyu').title);
   $('kose').hidden = !d.sesVar;
+  $('ekranDugme').disabled = !d.url || !!d.hata;
+  $('guncelle').hidden = d.guncelleme.durum !== 'hazir';
+  $('guncelle').title = `Yeni sürüm ${d.guncelleme.surum} hazır. Basınca tarayıcı kapanıp yeniden açılır. Basmazsan tarayıcıyı kapatınca kurulur`;
   document.body.className = 'yer-' + d.yer + (d.yanDar && d.yer !== 'ust' ? ' dar' : '');
   $('daralt').title = d.yanDar ? 'Sekmeleri genişlet' : 'Sekmeleri daralt'; $('daralt').setAttribute('aria-label', $('daralt').title);
   const i = d.indirme;
@@ -149,7 +153,7 @@ $('araForm').addEventListener('submit', (e) => { e.preventDefault(); k('git', $(
 window.voids.dinle('adres-odak', () => setTimeout(() => (d.url ? adres : $('araYazi')).focus(), 40));
 
 // Düğmeler
-for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ayarDugme', 'ayarlar'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
+for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['ayarDugme', 'ayarlar'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
 $('yenile').addEventListener('click', () => k(d.yukleniyor ? 'dur' : 'yenile'));
 $('indirme').addEventListener('click', () => { if (d.indirme.durum === 'bitti') k('indirmeGoster'); if (d.indirme.durum !== 'iniyor') k('indirmeGizle'); });
 

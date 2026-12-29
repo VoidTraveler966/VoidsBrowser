@@ -1,6 +1,7 @@
 // Sabitlenmişler: sekme kapansa da sağ üstte kalan siteler ve açılır liste.
 const { WebContentsView, Menu, dialog } = require('electron');
 const path = require('path');
+const ton = require('./ton');
 
 const GEN = 300;
 
@@ -69,7 +70,7 @@ class Sabitler {
   // ---- açılır liste ----
   kur() {
     this.view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'preload.js'), partition: 'voids-arayuz', sandbox: true, contextIsolation: true, spellcheck: false } });
-    this.view.setBackgroundColor('#14152a');
+    this.view.setBackgroundColor(ton.hex('#14152a'));
     this.view.setBorderRadius(12);
     this.view.setVisible(false);
     const wc = this.view.webContents;

@@ -2,7 +2,9 @@
 // Google'ın sınıf adları sürekli değiştiği için ada değil renge bakılır.
 const { arananYazi } = require('./aramasayfasi');
 
-const KOD = `(() => {
+const ton = require('./ton');
+
+const KOD = () => ton.css(`(() => {
   if (globalThis.__voidsArama || !document.documentElement) return;   // sayfa henüz boşsa dom-ready yeniden dener
   globalThis.__voidsArama = true;
   const acikMi = matchMedia('(prefers-color-scheme: light)');
@@ -15,10 +17,10 @@ const KOD = `(() => {
     const en = Math.max(r, g, b), fark = en - Math.min(r, g, b);
     if (a === 0 && !gecis) return null;
     let k;
-    if (ters) { if (en < 225 || fark > 8) return null; k = [238, 238, 255]; }
+    if (ters) { if (en < 225 || fark > 8) return null; k = [${ton.tersHali(ton.renk(10, 11, 30))}]; }
     else {
       if (fark > 14 || en > 110 || (en < 12 && a < 1)) return null;   // saydam siyah gölgeler kalsın
-      k = en <= 52 ? [10, 11, 30] : [23, 26, 58];
+      k = en <= 52 ? [${ton.renk(10, 11, 30)}] : [${ton.renk(23, 26, 58)}];
     }
     return a === 1 ? 'rgb(' + k + ')' : 'rgba(' + k + ',' + a + ')';
   };
@@ -65,7 +67,7 @@ const KOD = `(() => {
   acikMi.addEventListener('change', () => { ters = acikMi.matches; bastan(); });
   bastan();
   addEventListener('load', () => setTimeout(bastan, 300));   // stiller geç gelmiş olabilir
-})()`;
+})()`);
 
-function boya(wc) { if (!wc.isDestroyed() && arananYazi(wc.getURL())) wc.executeJavaScriptInIsolatedWorld(967, [{ code: KOD }]).catch(() => {}); }
+function boya(wc) { if (!wc.isDestroyed() && arananYazi(wc.getURL())) wc.executeJavaScriptInIsolatedWorld(967, [{ code: KOD() }]).catch(() => {}); }
 module.exports = { boya };

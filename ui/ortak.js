@@ -1,6 +1,7 @@
 // İki arayüz sayfasının ortak yardımcıları.
 const $ = (id) => document.getElementById(id);
 const k = (ad, veri) => window.voids.komut(ad, veri);
+const temaUygula = (tema) => { for (const [a, r] of Object.entries(tema)) document.documentElement.style.setProperty('--' + a, r); };
 const CARPI = '<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 
 function dugme(sinif, icerik, etiket, f) {

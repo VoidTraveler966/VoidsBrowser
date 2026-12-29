@@ -1,4 +1,4 @@
-# package.json içindeki sürüm Releases'te yoksa kurulum dosyasını yapar ve yayınlar.
+# package.json içindeki sürüm Releases'te yoksa kurulum dosyasını yapar, gerçek Windows'ta dener ve yayınlar.
 # Yeni sürüm çıkarmak için: package.json'daki "version" değerini artırıp main'e gönder.
 name: Sürüm yayınla
 on:
@@ -9,11 +9,14 @@ permissions:
   contents: write
 concurrency: surum
 jobs:
-  yayinla:
+  derle:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
+    outputs:
+      surum: ${{ steps.s.outputs.surum }}
+      yeni: ${{ steps.s.outputs.yeni }}
     steps:
       - uses: actions/checkout@v5
       - name: Sürüme bak
@@ -34,13 +37,50 @@ jobs:
           node motor-uret.js varlik/motor.bin
           npx electron-builder --win dir --config electron-builder.json --publish never
           makensis -V2 "-DSURUM=${{ steps.s.outputs.surum }}" kur.nsi
-      - name: Yayınla
+      - uses: actions/upload-artifact@v5
         if: steps.s.outputs.yeni
+        with:
+          name: kurulum
+          path: dist/VoidsBrowser-Kur-*.exe
+          compression-level: 0
+          retention-days: 3
+
+  dene:
+    needs: derle
+    if: needs.derle.outputs.yeni
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: kurulum
+          path: dist
+      - name: Windows'ta kur, güncelle, kaldır
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          S=${{ steps.s.outputs.surum }}
+          gh release download --pattern 'VoidsBrowser-Kur-*.exe' --dir eski
+          node araclar/windows-dene.js "dist/VoidsBrowser-Kur-${{ needs.derle.outputs.surum }}.exe" eski/*.exe
+
+  yayinla:
+    needs: [derle, dene]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: kurulum
+          path: dist
+      - name: Yayınla
+        run: |
+          S=${{ needs.derle.outputs.surum }}
           F="dist/VoidsBrowser-Kur-$S.exe"
           cat > /tmp/not.md <<EOF
-          **Kurulum:** Aşağıdan \`VoidsBrowser-Kur-$S.exe\` dosyasını indir ve çift tıkla. Eski sürümün üstüne kurulur, ayarların silinmez.
+          **Kurulum:** Aşağıdan \`VoidsBrowser-Kur-$S.exe\` dosyasını indir ve çift tıkla. Eski sürümün üstüne kurulur, ayarların silinmez. 0.5.0 ve sonrası kendini günceller.
 
           Windows "bilgisayarınızı korudu" derse: **Ek bilgi → Yine de çalıştır**. Uygulama imzalı olmadığı için çıkar.
 

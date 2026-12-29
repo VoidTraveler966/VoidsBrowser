@@ -11,6 +11,7 @@ const BOS = {
   koseVideo: true,
   yanDar: false,
   sekmeYeri: 'sol',
+  tarz: 'gece',
   renk: 'camgobegi',
   arama: 'google',
   acilis: 'devam',

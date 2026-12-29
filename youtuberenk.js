@@ -1,4 +1,5 @@
 // YouTube'un siyah koyu temasını Void's Browser lacivertine çevirir.
+const ton = require('./ton');
 const youtubeMu = (url) => /^https:\/\/(www|m|music)\.youtube\.com\//.test(url || '');
 
 // Sayfa açılır açılmaz ana renkler (siyah parlamasın diye).
@@ -16,7 +17,8 @@ html[dark] [class*="ytChipShapeActive"] { background-color: #262c68 !important; 
 
 // YouTube renk adlarını sık değiştiriyor; bu yüzden koyu griler sayfadan bulunup lacivert karşılığı üretilir.
 // Tam siyaha (video kenarları) ve saydam renklere dokunulmaz.
-const TARA = `(() => {
+const TARA = () => `(() => {
+  const ton = ${ton.kod()};
   if (!document.documentElement.hasAttribute('dark')) document.documentElement.setAttribute('dark', '');
   const y = new Map();
   const renk = (v) => {
@@ -26,7 +28,7 @@ const TARA = `(() => {
     else return null;
     const en = Math.max(...c);
     if (en < 8 || en > 90 || en - Math.min(...c) > 6) return null;
-    return 'rgb(' + [en * 0.7, en * 0.75, en * 1.35 + 10].map(Math.round) + ')';
+    return 'rgb(' + ton(en * 0.7, en * 0.75, en * 1.35 + 10).map((x) => Math.max(0, Math.round(x))) + ')';
   };
   const gez = (rs) => { for (const r of rs) {
     if (r.cssRules && r.cssRules.length && !r.selectorText) { gez(r.cssRules); continue; }
@@ -38,10 +40,10 @@ const TARA = `(() => {
 })()`;
 
 const ekle = (wc, css) => css && wc.insertCSS(css, { cssOrigin: 'user' }).catch(() => {});
-function boya(wc, url) { if (youtubeMu(url)) ekle(wc, ILK); }
+function boya(wc, url) { if (youtubeMu(url)) ekle(wc, ton.css(ILK)); }
 function tara(wc) {
   if (wc.isDestroyed() || !youtubeMu(wc.getURL())) return;
-  wc.executeJavaScript(TARA).then((css) => ekle(wc, css)).catch(() => {});
+  wc.executeJavaScript(TARA()).then((css) => ekle(wc, css)).catch(() => {});
 }
 // 🌙 düğmesine basılınca: YouTube'un kendi açık/koyu işareti değiştirilir.
 function degistir(wc, acik) {
@@ -49,4 +51,4 @@ function degistir(wc, acik) {
   if (!youtubeMu(url)) return;
   if (acik) { boya(wc, url); tara(wc); } else wc.executeJavaScript("document.documentElement.removeAttribute('dark')").catch(() => {});
 }
-module.exports = { boya, tara, degistir, youtubeMu, ILK, TARA };
+module.exports = { boya, tara, degistir, youtubeMu };

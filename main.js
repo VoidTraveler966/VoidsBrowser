@@ -13,6 +13,9 @@ const yt = require('./youtuberenk');
 const arama = require('./aramaboya');
 const lacivert = require('./lacivert');
 const { Sabitler } = require('./sabitler');
+const ton = require('./ton');
+const { Guncelle } = require('./guncelle');
+const { Ekran } = require('./ekran');
 
 const UST = 44;            // araç çubuğu yüksekliği
 const SERIT = 40;          // sekmeler üstteyken şeridin yüksekliği
@@ -25,7 +28,8 @@ const uykuMs = () => Number(process.env.VOIDS_UYKU_MS) || (depo.v.uyku ? depo.v.
 if (process.env.VOIDS_VERI) app.setPath('userData', process.env.VOIDS_VERI);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, depo, engel, ses, sabit;
+let win, depo, engel, ses, sabit, gunc, ekran;
+let yenidenAc = false;
 let sekmeler = [];
 let aktifId = 0;
 let siradakiId = 1;
@@ -78,15 +82,19 @@ function yenile() {
       sabitler: depo.v.sabitler.map((x) => ({ ...x, acik: sekmeler.some((s) => s.sabitId === x.id && s.view) })),
       sabitMi: sabit.sabitMi(a),
       renk: depo.v.renk,
+      tema: ton.arayuz(),
+      guncelleme: gunc.d,
       saat: depo.v.saat,
       sabitUstte: depo.v.sabitUstte,
       ayar: a && a.ayar ? {
         deger: Object.fromEntries(Object.keys(ayarlar.SECENEK).map((x) => [x, depo.v[x]])),
-        istisnalar: depo.v.istisnalar, koyuIstisna: depo.v.koyuIstisna, izinSayisi: Object.keys(depo.v.izinler).length, surum: app.getVersion(),
+        istisnalar: depo.v.istisnalar, koyuIstisna: depo.v.koyuIstisna, izinSayisi: Object.keys(depo.v.izinler).length, surum: app.getVersion(), guncelleme: gunc.d,
+        tarzlar: Object.fromEntries(Object.entries(ton.TARZ).map(([a, t]) => [a, { ...ton.arayuz(a), renk: t.renk }])),
       } : null,
     };
     win.webContents.send('durum', durum);
     sabit.view.webContents.send('durum', durum);
+    if (ekran.acik) ekran.view.webContents.send('durum', durum);
   }, 30);
 }
 
@@ -129,6 +137,7 @@ function sekmeAc(url, { arkada = false, yaninda = false } = {}) {
 function sec(id) {
   const s = bul(id);
   if (!s) return;
+  ekran.kapat();
   const eski = aktif();
   if (eski) eski.son = Date.now();
   if (eski && eski !== s) videoyuKoseyeAl(eski);
@@ -242,7 +251,7 @@ function gorunumKur(s) {
   const view = new WebContentsView({
     webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
-  view.setBackgroundColor(koyuMu(s.url) ? '#0a0b1e' : '#ffffff');
+  view.setBackgroundColor(koyuMu(s.url) ? ton.hex('#0a0b1e') : '#ffffff');
   view.setVisible(false);
   s.view = view;
   win.contentView.addChildView(view);
@@ -390,12 +399,25 @@ function kalkan() {
 }
 function koyuyuYenile() {
   for (const s of sekmeler) if (s.view) {
-    s.view.setBackgroundColor(koyuMu(s.url) ? '#0a0b1e' : '#ffffff');
+    s.view.setBackgroundColor(koyuMu(s.url) ? ton.hex('#0a0b1e') : '#ffffff');
     koyu.uygula(s.view.webContents, koyuMu(s.url), s.url);
     lacivert.degistir(s.view.webContents, koyuMu(s.url));
     yt.degistir(s.view.webContents, koyuMu(s.url));
   }
   depo.kaydet(); yenile();
+}
+function tarzDegisti() {
+  ton.sec(depo.v.tarz);
+  depo.v.renk = ton.TARZ[depo.v.tarz].renk;
+  win.setBackgroundColor(ton.hex('#050510'));
+  win.setTitleBarOverlay({ color: ton.hex('#050510'), symbolColor: '#c9cbe0', height: 43 });
+  sabit.view.setBackgroundColor(ton.hex('#14152a'));
+  for (const s of sekmeler) if (s.view) {
+    const wc = s.view.webContents;
+    if (arananYazi(wc.getURL())) wc.reload();   // arama sayfası baştan boyanır
+    else if (koyuMu(s.url)) { lacivert.yenile(wc); yt.boya(wc, wc.getURL()); yt.tara(wc); }
+  }
+  koyuyuYenile();
 }
 function koyuDegistir() { depo.v.koyuMod = !depo.v.koyuMod; koyuyuYenile(); }
 function koyuSite() {
@@ -420,6 +442,7 @@ function kisayol(g) {
   const k = g.key.toLowerCase();
   const ctrl = (g.control || g.meta) && !g.alt;   // AltGr (Ctrl+Alt) Türkçe klavyede harf yazar
   if (ctrl) {
+    if (k === 's' && g.shift) { ekranAc(); return true; }
     if (k === 't') { g.shift ? kapananiAc() : sekmeAc(); return true; }
     if (k === 'w') { kapat(aktifId); return true; }
     if (k === 'l') { adreseOdaklan(); return true; }
@@ -486,9 +509,13 @@ function ayarDegistir({ ad, deger } = {}) {
   depo.v[ad] = deger;
   if (ad === 'arama') motorSec(deger);
   if (ad === 'koyuMod') koyuyuYenile();
+  if (ad === 'tarz') tarzDegisti();
   if (ad === 'yakinlik') for (const s of sekmeler) if (s.view) s.view.webContents.setZoomFactor(deger / 100);
   depo.kaydet(); yerlestir(); yenile();
 }
+
+function ekranAc() { const a = aktif(); if (a && a.view && !a.hata) ekran.ac(a.view); }
+function guncelleSimdi() { if (gunc.d.durum !== 'hazir') return; yenidenAc = true; depo.v.tekDevam = true; app.quit(); }
 
 function menuAc() {
   const a = aktif();
@@ -502,6 +529,7 @@ function menuAc() {
     { label: 'Geçmiş', submenu: g.length ? g : [{ label: 'Boş', enabled: false }] },
     { label: 'İndirilenler klasörü', click: () => shell.openPath(app.getPath('downloads')) },
     { label: 'Sayfada bul', accelerator: 'Ctrl+F', registerAccelerator: false, click: bulAc },
+    { label: 'Ekran görüntüsü', accelerator: 'Ctrl+Shift+S', registerAccelerator: false, enabled: !!a && !!a.view && !a.hata, click: ekranAc },
     { label: 'Yazdır', accelerator: 'Ctrl+P', registerAccelerator: false, click: () => sayfada((wc) => wc.print()) },
     { type: 'separator' },
     ...(alan && depo.v.koyuMod ? [{ label: `Koyu mod (${alan})`, type: 'checkbox', checked: koyuMu(a.url), click: koyuSite }] : []),
@@ -609,6 +637,12 @@ const KOMUT = {
       { label: 'Sekmeyi kapat', click: () => kapat(id) },
     ]).popup({ window: win });
   },
+  ekran: ekranAc,
+  ekranHazir: () => { ekran.hazir(); yenile(); },
+  ekranKapat: () => { ekran.kapat(); KOMUT.sayfayaDon(); },
+  ekranBitir: (x) => { ekran.bitir(x); KOMUT.sayfayaDon(); },
+  guncelleSimdi,
+  guncelleBak: () => gunc.bak(),
   hazir: () => yenile(),
 };
 
@@ -616,8 +650,8 @@ function pencereKur() {
   const b = depo.v.pencere || { width: 1280, height: 800 };
   win = new BrowserWindow({
     ...b, minWidth: 520, minHeight: 360, show: false, title: "Void's Browser",
-    backgroundColor: '#050510', icon: path.join(__dirname, 'varlik', 'ikon.png'),
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#050510', symbolColor: '#c9cbe0', height: 43 },
+    backgroundColor: ton.hex('#050510'), icon: path.join(__dirname, 'varlik', 'ikon.png'),
+    titleBarStyle: 'hidden', titleBarOverlay: { color: ton.hex('#050510'), symbolColor: '#c9cbe0', height: 43 },
     webPreferences: { preload: path.join(__dirname, 'ui', 'preload.js'), partition: 'voids-arayuz', sandbox: true, contextIsolation: true, spellcheck: false },
   });
   if (depo.v.buyuk) win.maximize();
@@ -625,16 +659,18 @@ function pencereKur() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('before-input-event', (e, g) => { if (kisayol(g)) e.preventDefault(); });
-  for (const o of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(o, yerlestir);
+  for (const o of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(o, () => { ekran.kapat(); yerlestir(); });
   win.on('app-command', (e, k) => { if (k === 'browser-backward') KOMUT.geri(); if (k === 'browser-forward') KOMUT.ileri(); });
   win.on('close', () => {
     depo.v.buyuk = win.isMaximized();
     if (!win.isMaximized() && !win.isFullScreen() && !win.isMinimized()) depo.v.pencere = win.getBounds();
     oturumuYaz();
     depo.hemenKaydet();
+    ekran.kapat();
     sabit.view.webContents.close();
     for (const s of sekmeler) { const v = s.view; s.view = null; if (v) v.webContents.close(); }
   });
+  ekran = new Ekran({ win, indi: (k) => { indirmeler.push(k); yenile(); } });
   sabit = new Sabitler({ win, depo, sekmeler: () => sekmeler, goster, sekmeAc, sekmeyiSil, yenile, kisayol });
   sabit.kur();
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
@@ -648,6 +684,8 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   depo = new Depo(app.getPath('userData'));
   motorSec(depo.v.arama);
+  ton.sec(depo.v.tarz);
+  gunc = new Guncelle(yenile);
   ses = session.fromPartition('persist:voids');
   engel = new Engelleyici({
     veriKlasoru: app.getPath('userData'),
@@ -659,7 +697,7 @@ app.whenReady().then(() => {
   izinleriKur();
   indirmeyiKur();
   ipcMain.on('komut', (e, ad, veri) => {
-    if ((e.sender !== win.webContents && e.sender !== sabit.view.webContents) || !Object.hasOwn(KOMUT, ad)) return;
+    if ((e.sender !== win.webContents && e.sender !== sabit.view.webContents && !(ekran.acik && e.sender === ekran.view.webContents)) || !Object.hasOwn(KOMUT, ad)) return;
     KOMUT[ad](veri);
   });
   ipcMain.handle('tamamla', (e, yazi) => (e.sender === win.webContents ? tamamla(String(yazi)) : null));
@@ -667,7 +705,8 @@ app.whenReady().then(() => {
 
   // Son oturum: sekmeler uyur halde gelir, sadece açık olan yüklenir.
   const o = depo.v.oturum;
-  if (depo.v.acilis === 'devam') for (const k of o.sekmeler) sekmeler.push({ id: siradakiId++, ...k, yukleniyor: false, engellenen: 0, hata: null, son: Date.now() });
+  if (depo.v.acilis === 'devam' || depo.v.tekDevam) for (const k of o.sekmeler) sekmeler.push({ id: siradakiId++, ...k, yukleniyor: false, engellenen: 0, hata: null, son: Date.now() });
+  delete depo.v.tekDevam;   // güncellemeden sonra bir kez kaldığı yerden
   const gelen = argAdresi(process.argv);
   if (gelen) sekmeAc(gelen);
   else if (sekmeler.length) sec((sekmeler[o.aktif] || sekmeler[0]).id);
@@ -675,6 +714,7 @@ app.whenReady().then(() => {
 
   setInterval(() => { let d = false; for (const s of sekmeler) if (Date.now() - s.son > uykuMs() && uyut(s)) d = true; if (d) yenile(); }, Math.min(60000, uykuMs()));
   setTimeout(() => engel.guncelle(), 20000);
+  gunc.basla();
 });
 
 app.on('second-instance', (e, argv) => {
@@ -684,5 +724,6 @@ app.on('second-instance', (e, argv) => {
   const u = argAdresi(argv);
   if (u) sekmeAc(u);
 });
+app.on('will-quit', () => { if (gunc) gunc.kur(yenidenAc); });
 app.on('window-all-closed', () => app.quit());
-if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo }), sekmeAc, uyut };
+if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran }), sekmeAc, uyut };

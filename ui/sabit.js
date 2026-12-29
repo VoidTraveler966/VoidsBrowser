@@ -1,6 +1,7 @@
 let imza = '';
 window.voids.dinle('durum', (d) => {
   document.body.className = 'renk-' + d.renk;
+  temaUygula(d.tema);
   const e = $('ekle');
   e.disabled = !d.url || d.sabitMi;
   e.textContent = d.sabitMi ? 'Bu sayfa sabitlenmiş' : 'Bu sayfayı sabitle';

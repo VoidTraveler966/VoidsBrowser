@@ -1,6 +1,7 @@
 // Ayarların listesi: izin verilen değerler ve değişince yapılacak iş.
 const EVET = [true, false];
 const SECENEK = {
+  tarz: Object.keys(require('./ton').TARZ),
   renk: ['camgobegi', 'mor', 'pembe', 'yesil', 'turuncu'],
   arama: ['google', 'duckduckgo', 'bing'],
   sekmeYeri: ['sol', 'sag', 'ust'],

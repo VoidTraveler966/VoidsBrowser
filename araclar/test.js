@@ -5,7 +5,12 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 let hataSayisi = 0; const ok = (ad, x, ek = '') => { console.log(x ? 'GECTI ' : 'KALDI ', ad, x ? '' : JSON.stringify(ek)); if (!x) hataSayisi++; };
 const veri = fs.mkdtempSync(path.join(os.tmpdir(), 'voids-'));
 const resim = process.argv[2]; const cek = (ad) => { if (resim) try { execSync(`import -window root ${resim}/${ad}.png`); } catch (e) { console.log('resim yok'); } };
+let surumBozuk = false;
+// Kurulum dosyası yerine çalışınca iz bırakan küçük bir betik
+const KUR = `#!/bin/sh\necho "$@" > "$(dirname "$0")/../kuruldu"\n`;
 const sunucu = http.createServer((q, r) => {
+  if (q.url === '/surum') return r.end(JSON.stringify({ tag_name: 'v99.0.0', assets: [{ name: 'VoidsBrowser-Kur-99.0.0.exe', size: KUR.length, digest: 'sha256:' + require('crypto').createHash('sha256').update(KUR).digest('hex'), browser_download_url: `http://127.0.0.1:${sunucu.address().port}/kur` }] }));
+  if (q.url === '/kur') return r.end(surumBozuk ? KUR + 'x' : KUR);
   if (q.url === '/dosya') { r.setHeader('content-disposition', 'attachment; filename="deneme.txt"'); return r.end('selam'); }
   if (q.url === '/v.webm') { r.setHeader('content-type', 'video/webm'); return r.end(fs.readFileSync('/tmp/v.webm')); }
   r.setHeader('content-type', 'text/html; charset=utf-8');
@@ -16,7 +21,7 @@ const sunucu = http.createServer((q, r) => {
 });
 (async () => {
   await new Promise((r) => sunucu.listen(0, r)); const P = sunucu.address().port;
-  const ac = () => _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--no-proxy-server', `--host-resolver-rules=MAP *.test 127.0.0.1, MAP *.googlesyndication.com 127.0.0.1:${P}, MAP *.doubleclick.net 127.0.0.1:${P}, MAP yok.example ~NOTFOUND`, path.join(__dirname, '..')], env: { ...process.env, NODE_OPTIONS: '', VOIDS_TEST: '1', VOIDS_VERI: veri, VOIDS_UYKU_MS: '4000' } });
+  const ac = () => _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--no-proxy-server', `--host-resolver-rules=MAP *.test 127.0.0.1, MAP *.googlesyndication.com 127.0.0.1:${P}, MAP *.doubleclick.net 127.0.0.1:${P}, MAP yok.example ~NOTFOUND`, path.join(__dirname, '..')], env: { ...process.env, NODE_OPTIONS: '', VOIDS_TEST: '1', VOIDS_SURUM_ADRESI: `http://127.0.0.1:${P}/surum`, VOIDS_VERI: veri, VOIDS_UYKU_MS: '4000' } });
   let app = await ac(); let ui;
   const uiBul = async () => { for (let i = 0; i < 60; i++) { ui = app.windows().find((w) => w.url().includes('ui/index.html')); if (ui) return; await bekle(100); } };
   await uiBul(); ui.on('pageerror', (e) => ok('arayüz hatası', false, e.message)); ui.on('console', (m) => { if (m.type() === 'error') console.log('ui konsol', m.text()); });
@@ -69,6 +74,24 @@ const sunucu = http.createServer((q, r) => {
   }
   await app.evaluate(({ session }) => session.fromPartition('persist:voids').protocol.unhandle('https'));
   await ui.fill('#adres', `http://haber.test:${P}/bir`); await ui.press('#adres', 'Enter'); await bekle(1200);
+  // Tarzlar: açık siteler ve arayüz aynı tona geçer
+  for (const [tarz, renk] of [['orman', '8,24,18'], ['bordo', '32,10,18'], ['siyah', '6,6,6'], ['mor', '23,11,30'], ['okyanus', '5,23,30'], ['gece', '10,11,30']]) {
+    await app.evaluate((_, x) => __voids.KOMUT.ayar(x), { ad: 'tarz', deger: tarz }); await bekle(700); const c = await RENK('hepsi');
+    ok('tarz ' + tarz, c.every((x, i) => Math.abs(x - renk.split(',')[i]) <= 2), c); if (tarz !== 'gece') cek('16-' + tarz);
+  }
+  // Ekran görüntüsü
+  await app.evaluate(({ app: a }, k) => a.setPath('pictures', k), veri);
+  await ui.click('#ekranDugme'); await bekle(900); const ek = app.windows().find((x) => x.url().includes('ekran.html')); ok('ekran görüntüsü açıldı', !!ek);
+  await ek.mouse.move(100, 60); await ek.mouse.down(); await ek.mouse.move(500, 300, { steps: 4 }); await ek.mouse.up(); await ek.click('[data-arac=ok]'); await ek.mouse.move(150, 100); await ek.mouse.down(); await ek.mouse.move(350, 200); await ek.mouse.up();
+  await ek.click('[data-renk="#00f3ff"]'); await ek.click('[data-arac=kutu]'); await ek.mouse.move(380, 100); await ek.mouse.down(); await ek.mouse.move(460, 200); await ek.mouse.up(); await bekle(200); cek('17-ekran');
+  await Promise.race([ek.click('#kaydet').catch(() => {}), bekle(1500)]); await bekle(300); const res = fs.readdirSync(veri + "/Void's Browser"); const boy = res[0] && execSync(`identify -format "%wx%h" "${veri}/Void's Browser/${res[0]}"`).toString(); ok('kaydedildi', res.length === 1 && boy === '400x240' && (await ui.textContent('#indirme')).includes('✓ Ekran'), [res, boy]); if (resim && res[0]) fs.copyFileSync(`${veri}/Void's Browser/${res[0]}`, resim + '/18-kayit.png');
+  await app.evaluate(({ clipboard }) => clipboard.clear()); await TUS('S', ['control', 'shift']); await bekle(900); const e2 = app.windows().find((x) => x.url().includes('ekran.html')); await e2.keyboard.press('Enter'); await bekle(100); await Promise.race([e2.click('#kopyala').catch(() => {}), bekle(1500)]); ok('hepsi kopyalandı', (await app.evaluate(({ clipboard }) => clipboard.has('image/png'))) && !(await app.evaluate(() => __voids.durum().ekran.acik)));
+  // Otomatik güncelleme
+  const GD = () => app.evaluate(() => __voids.durum().gunc.d);
+  ok('güncelleme indi ve doğrulandı', (await GD()).durum === 'hazir' && (await GD()).surum === '99.0.0' && await ui.isVisible('#guncelle'), await GD());
+  const inenler = fs.readdirSync(veri + '/guncelleme'); ok('yarım dosya kalmadı', inenler.join() === 'VoidsBrowser-Kur-99.0.0.exe', inenler);
+  await app.evaluate(() => { const g = __voids.durum().gunc; g.d.durum = 'bos'; }); surumBozuk = true; fs.rmSync(veri + '/guncelleme', { recursive: true }); await app.evaluate(() => __voids.durum().gunc.bak()); ok('bozuk dosya reddedildi', (await GD()).durum === 'hata' && !fs.readdirSync(veri + '/guncelleme').length, await GD());
+  surumBozuk = false; await app.evaluate(() => __voids.durum().gunc.bak()); ok('sonra düzeldi', (await GD()).durum === 'hazir', await GD());
   await ui.click('#daralt'); await bekle(500); cek('9-dar'); await ui.click('#daralt');
   await app.evaluate(() => __voids.KOMUT.ayar({ ad: 'yakinlik', deger: 125 })); await ui.fill('#adres', `http://baska.test:${P}/b`); await ui.press('#adres', 'Enter'); await bekle(1200); ok('sayfa boyutu', Math.abs((await JS('devicePixelRatio')) - 1.25) < 0.01, await JS('devicePixelRatio')); await app.evaluate(() => __voids.KOMUT.ayar({ ad: 'yakinlik', deger: 100 })); await bekle(200);
   const KUTU = () => app.evaluate(() => { const q = __voids.durum(); return q.sekmeler.find((x) => x.id === q.aktifId).view.getBounds(); });
@@ -107,7 +130,7 @@ const sunucu = http.createServer((q, r) => {
   await ui.fill('#adres', `http://haber.test:${P}/video`); await ui.press('#adres', 'Enter'); await bekle(1500); await app.evaluate(() => __voids.KOMUT.sabitle()); await bekle(300);
   await UTUS('T', ['control']); await bekle(300); await bekle(500);
   await ui.fill('#adres', `http://haber.test:${P}/son`); await ui.press('#adres', 'Enter'); await bekle(1200); const kalan = (await D()).s.filter((x) => x.url).length;
-  await app.close(); app = await ac(); await uiBul(); await bekle(2000); d = await D(); ok('oturum geri geldi', d.s.length === kalan && d.s.filter((x) => x.canli).length === 1 && d.yer === 1, d); ok('sabit yeniden açılışta duruyor', await ui.locator('.sabit').count() === 1);
+  fs.chmodSync(veri + '/guncelleme/VoidsBrowser-Kur-99.0.0.exe', 0o755); await app.close(); await bekle(500); ok('kapanınca kuruldu', fs.existsSync(veri + '/kuruldu') && fs.readFileSync(veri + '/kuruldu', 'utf8').trim() === '/S'); app = await ac(); await uiBul(); await bekle(2000); d = await D(); ok('oturum geri geldi', d.s.length === kalan && d.s.filter((x) => x.canli).length === 1 && d.yer === 1, d); ok('sabit yeniden açılışta duruyor', await ui.locator('.sabit').count() === 1);
   await ui.click('#yeni'); await bekle(500); cek('6-yeni-sekme');
   await app.close(); sunucu.close(); console.log('hata:', hataSayisi); process.exit(hataSayisi ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
