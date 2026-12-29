@@ -79,6 +79,11 @@ const sunucu = http.createServer((q, r) => {
     await app.evaluate((_, x) => __voids.KOMUT.ayar(x), { ad: 'tarz', deger: tarz }); await bekle(700); const c = await RENK('hepsi');
     ok('tarz ' + tarz, c.every((x, i) => Math.abs(x - renk.split(',')[i]) <= 2), c); if (tarz !== 'gece') cek('16-' + tarz);
   }
+  // Void Traveler düğmesi
+  await app.evaluate(({ session }) => session.fromPartition('persist:voids').protocol.handle('https', () => new Response('<title>Void Traveler</title>', { headers: { 'content-type': 'text/html' } })));
+  const once = await D(); await ui.click('#siteDugme'); await bekle(900); d = await D(); const vt = d.aktifId; ok('site düğmesi', d.s.length === once.s.length + 1 && d.s.find((x) => x.id === vt).url === 'https://voidtraveler966.github.io/Void_traveler/', d);
+  await app.evaluate((_, i) => __voids.KOMUT.sec(i), once.aktifId); await ui.click('#siteDugme'); await bekle(400); d = await D(); ok('açıksa ona geçti', d.aktifId === vt && d.s.length === once.s.length + 1); cek('19-site');
+  await app.evaluate((_, i) => __voids.KOMUT.kapat(i), vt); await bekle(500); await app.evaluate((_, i) => __voids.KOMUT.sec(i), once.aktifId); await app.evaluate(({ session }) => session.fromPartition('persist:voids').protocol.unhandle('https')); await bekle(300);
   // Ekran görüntüsü
   await app.evaluate(({ app: a }, k) => a.setPath('pictures', k), veri);
   await ui.click('#ekranDugme'); await bekle(900); const ek = app.windows().find((x) => x.url().includes('ekran.html')); ok('ekran görüntüsü açıldı', !!ek);

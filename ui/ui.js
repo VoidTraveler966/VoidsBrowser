@@ -153,7 +153,7 @@ $('araForm').addEventListener('submit', (e) => { e.preventDefault(); k('git', $(
 window.voids.dinle('adres-odak', () => setTimeout(() => (d.url ? adres : $('araYazi')).focus(), 40));
 
 // Düğmeler
-for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['ayarDugme', 'ayarlar'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
+for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['siteDugme', 'site'], ['ayarDugme', 'ayarlar'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
 $('yenile').addEventListener('click', () => k(d.yukleniyor ? 'dur' : 'yenile'));
 $('indirme').addEventListener('click', () => { if (d.indirme.durum === 'bitti') k('indirmeGoster'); if (d.indirme.durum !== 'iniyor') k('indirmeGizle'); });
 
