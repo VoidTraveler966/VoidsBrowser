@@ -114,6 +114,18 @@ Section Uninstall
   Pop $0
   Delete "$DESKTOP\${AD}.lnk"
   Delete "$SMPROGRAMS\${AD}.lnk"
-  RMDir /r "$LOCALAPPDATA\Programs\VoidsBrowser"
+  ; Kapanan tarayıcı dosyaları bırakana kadar dener (en çok 20 sn).
+  SetOutPath "$TEMP"
+  StrCpy $1 0
+  ${Do}
+    RMDir /r "$LOCALAPPDATA\Programs\VoidsBrowser"
+    ${IfNot} ${FileExists} "$LOCALAPPDATA\Programs\VoidsBrowser\${EXE}"
+      ${ExitDo}
+    ${EndIf}
+    Sleep 500
+    IntOp $1 $1 + 1
+  ${LoopUntil} $1 >= 40
+  RMDir /r "${YENI}"
+  RMDir /r "${ESKI}"
   DeleteRegKey HKCU "${KAYIT}"
 SectionEnd
