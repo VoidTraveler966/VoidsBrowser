@@ -13,17 +13,32 @@ const kapat = () => spawnSync('taskkill', ['/IM', "Void's Browser.exe"]);
 const iz = path.join(yer, 'resources', 'iz.txt');
 (async () => {
   const bayt = fs.readFileSync(kur);
-  const s = http.createServer((q, r) => (q.url === '/kur' ? r.end(bayt) : r.end(JSON.stringify({ tag_name: 'v99.0.0', assets: [{ name: 'VoidsBrowser-Kur-99.0.0.exe', size: bayt.length, digest: 'sha256:' + require('crypto').createHash('sha256').update(bayt).digest('hex'), browser_download_url: `http://127.0.0.1:${s.address().port}/kur` }] }))));
+  let js = 0;
+  const s = http.createServer((q, r) => (q.url === '/sayfa' ? (r.setHeader('content-type', 'text/html'), r.end('<title>Deneme</title><h1>Merhaba</h1><script>fetch("/js")</script>')) : q.url === '/js' ? (js++, r.end()) : q.url === '/kur' ? r.end(bayt) : r.end(JSON.stringify({ tag_name: 'v99.0.0', assets: [{ name: 'VoidsBrowser-Kur-99.0.0.exe', size: bayt.length, digest: 'sha256:' + require('crypto').createHash('sha256').update(bayt).digest('hex'), browser_download_url: `http://127.0.0.1:${s.address().port}/kur` }] }))));
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
-  const ac = () => spawn(exe, [], { detached: true, stdio: 'ignore', env: { ...process.env, VOIDS_VERI: veri, VOIDS_SURUM_ADRESI: `http://127.0.0.1:${s.address().port}/surum` } }).unref();
-  if (process.argv[3]) { calistir(path.resolve(process.argv[3]), ['/S']); console.log('GECTI eski sürüm kuruldu'); }
+  // Arayüz çizildi mi, düğmeler çalışıyor mu, site açılıyor mu?
+  const arayuz = async (ad) => {
+    const liste = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+    const h = liste.find((x) => x.url.includes('ui/index.html'));
+    if (!h) throw new Error('KALDI arayüz yok: ' + liste.map((x) => x.url));
+    const w = new WebSocket(h.webSocketDebuggerUrl); await new Promise((t, k) => { w.onopen = t; w.onerror = k; });
+    let n = 0; const js2 = (expression) => new Promise((t) => { const id = ++n; w.addEventListener('message', (m) => { const c = JSON.parse(m.data); if (c.id === id) t(c.result.result.value); }); w.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression } })); });
+    const say = 'document.querySelectorAll(".sekme").length';
+    const once = await js2(say), baslik = await js2('document.querySelector(".sekme.aktif .ad").textContent');
+    await js2('document.getElementById("yeni").click()'); await bekle(1000); const sonra = await js2(say), kutu = await js2('!document.getElementById("baslangic").hidden');
+    w.close(); console.log(ad, { once, baslik, sonra, kutu });
+    if (!js || baslik !== 'Deneme' || sonra !== once + 1 || !kutu) throw new Error('KALDI ' + ad);
+    console.log('GECTI', ad); js = 0;
+  };
+  const ac = () => spawn(exe, ['--remote-debugging-port=9333', `http://127.0.0.1:${s.address().port}/sayfa`], { detached: true, stdio: 'ignore', env: { ...process.env, VOIDS_VERI: veri, VOIDS_SURUM_ADRESI: `http://127.0.0.1:${s.address().port}/surum` } }).unref();
+  if (process.argv[3]) { calistir(path.resolve(process.argv[3]), ['/S']); console.log('GECTI eski sürüm kuruldu'); ac(); await kosul('eski açıldı', calisiyor, 20); await bekle(8000); await arayuz('eski sürüm sayfa ve düğmeler').catch((e) => console.log('ESKİ SÜRÜM SORUNLU:', e.message)); kapat(); await kosul('eski kapandı', () => !calisiyor(), 20); }
   calistir(kur, ['/S']); await kosul('kuruldu', () => fs.existsSync(exe) && fs.existsSync(path.join(yer, 'Kaldir.exe')), 5);
   ac(); await kosul('açıldı', calisiyor, 20);
   await kosul('güncelleme indi', () => fs.existsSync(path.join(veri, 'guncelleme', 'VoidsBrowser-Kur-99.0.0.exe')), 60);
-  await bekle(4000); fs.writeFileSync(iz, 'x');
+  await bekle(6000); await arayuz('yeni sürüm sayfa ve düğmeler'); fs.writeFileSync(iz, 'x');
   kapat(); await kosul('kapanınca güncellendi', () => !fs.existsSync(iz) && fs.existsSync(exe)); await bekle(3000);
   if (calisiyor()) throw new Error('KALDI: kendiliğinden açılmamalıydı');
-  ac(); await kosul('güncel hâli açıldı', calisiyor, 20); await bekle(6000); fs.writeFileSync(iz, 'x');
+  ac(); await kosul('güncel hâli açıldı', calisiyor, 20); await bekle(6000); await arayuz('güncellemeden sonra sayfa ve düğmeler'); fs.writeFileSync(iz, 'x');
   calistir(kur, ['/S', '/AC']); await kosul('açıkken güncellendi', () => !fs.existsSync(iz)); await kosul('yeniden açıldı', calisiyor, 20);
   await bekle(5000); if (!calisiyor()) throw new Error('KALDI: açık kalmadı');
   if (fs.existsSync(yer + '-yeni') || fs.existsSync(yer + '-eski')) throw new Error('KALDI: artık klasör var');
