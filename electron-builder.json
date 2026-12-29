@@ -1,0 +1,10 @@
+{
+  "appId": "com.voidtraveler.voidsbrowser",
+  "productName": "Void's Browser",
+  "files": ["*.js", "ui/**", "varlik/**", "package.json", "!araclar"],
+  "asarUnpack": ["varlik/motor.bin"],
+  "electronLanguages": ["tr", "en-US"],
+  "npmRebuild": false,
+  "win": { "target": [{ "target": "nsis", "arch": "x64" }], "icon": "varlik/ikon.png" },
+  "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Void's Browser", "artifactName": "VoidsBrowser-Kur-${version}.exe" }
+}

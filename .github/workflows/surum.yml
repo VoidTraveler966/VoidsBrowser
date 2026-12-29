@@ -1,0 +1,49 @@
+# package.json içindeki sürüm Releases'te yoksa kurulum dosyasını yapar ve yayınlar.
+# Yeni sürüm çıkarmak için: package.json'daki "version" değerini artırıp main'e gönder.
+name: Sürüm yayınla
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: surum
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sürüme bak
+        id: s
+        run: |
+          S=$(node -p "require('./package.json').version")
+          echo "surum=$S" >> "$GITHUB_OUTPUT"
+          if gh release view "v$S" >/dev/null 2>&1; then echo "v$S zaten yayında."; else echo "yeni=evet" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v5
+        if: steps.s.outputs.yeni
+        with:
+          node-version: 22
+      - name: Kurulum dosyasını yap
+        if: steps.s.outputs.yeni
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq nsis
+          npm ci
+          node motor-uret.js varlik/motor.bin
+          npx electron-builder --win dir --config electron-builder.json --publish never
+          makensis -V2 "-DSURUM=${{ steps.s.outputs.surum }}" kur.nsi
+      - name: Yayınla
+        if: steps.s.outputs.yeni
+        run: |
+          S=${{ steps.s.outputs.surum }}
+          F="dist/VoidsBrowser-Kur-$S.exe"
+          cat > /tmp/not.md <<EOF
+          **Kurulum:** Aşağıdan \`VoidsBrowser-Kur-$S.exe\` dosyasını indir ve çift tıkla. Eski sürümün üstüne kurulur, ayarların silinmez.
+
+          Windows "bilgisayarınızı korudu" derse: **Ek bilgi → Yine de çalıştır**. Uygulama imzalı olmadığı için çıkar.
+
+          SHA-256: \`$(sha256sum "$F" | cut -d' ' -f1)\`
+          EOF
+          gh release create "v$S" "$F" --target "$GITHUB_SHA" --title "Void's Browser $S" --notes-file /tmp/not.md

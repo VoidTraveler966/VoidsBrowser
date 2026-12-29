@@ -1,0 +1,18 @@
+{
+  "name": "voids-browser",
+  "productName": "Void's Browser",
+  "version": "0.4.1",
+  "description": "Void's Browser",
+  "author": "VoidTraveler",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3"
+  }
+}
