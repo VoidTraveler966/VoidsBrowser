@@ -7,9 +7,11 @@ const yer = path.join(process.env.LOCALAPPDATA, 'Programs', 'VoidsBrowser'), exe
 const veri = fs.mkdtempSync(path.join(os.tmpdir(), 'voids-'));
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const kosul = async (ad, f, sn = 90) => { for (let i = 0; i < sn * 2; i++) { if (f()) { console.log('GECTI', ad, (i / 2) + ' sn'); return; } await bekle(500); } console.log(fs.existsSync(yer) ? fs.readdirSync(yer).join() : 'klasör yok'); throw new Error('KALDI ' + ad); };
-const calisiyor = () => spawnSync('tasklist', ['/FI', "IMAGENAME eq Void's Browser.exe", '/NH']).stdout.toString().includes("Void's");
+const surecler = () => spawnSync('tasklist', ['/FO', 'CSV', '/NH']).stdout.toString().split(/\r?\n/).filter((x) => x.startsWith('"Void\'s Browser'));
+const calisiyor = () => surecler().length > 0;
+const gunluk = path.join(os.tmpdir(), 'voids-gunluk.txt');
 const calistir = (d, a) => { const r = spawnSync(d, a, { timeout: 180000 }); if (r.status !== 0) throw new Error(`${path.basename(d)} ${a} -> ${r.status} ${r.error || ''}`); };
-const kapat = () => spawnSync('taskkill', ['/IM', "Void's Browser.exe"]);
+const kapat = () => console.log('taskkill:', spawnSync('taskkill', ['/IM', "Void's Browser.exe"]).stdout.toString().trim().slice(0, 300));
 const iz = path.join(yer, 'resources', 'iz.txt');
 (async () => {
   const bayt = fs.readFileSync(kur);
@@ -18,7 +20,7 @@ const iz = path.join(yer, 'resources', 'iz.txt');
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   // Arayüz çizildi mi, düğmeler çalışıyor mu, site açılıyor mu?
   const arayuz = async (ad) => {
-    const liste = await (await fetch('http://127.0.0.1:9333/json/list')).json();
+    const liste = await (await fetch('http://127.0.0.1:9333/json/list', { signal: AbortSignal.timeout(8000) })).json();
     const h = liste.find((x) => x.url.includes('ui/index.html'));
     if (!h) throw new Error('KALDI arayüz yok: ' + liste.map((x) => x.url));
     const w = new WebSocket(h.webSocketDebuggerUrl); await new Promise((t, k) => { w.onopen = t; w.onerror = k; });
@@ -30,7 +32,7 @@ const iz = path.join(yer, 'resources', 'iz.txt');
     if (!js || baslik !== 'Deneme' || sonra !== once + 1 || !kutu) throw new Error('KALDI ' + ad);
     console.log('GECTI', ad); js = 0;
   };
-  const ac = () => spawn(exe, ['--remote-debugging-port=9333', `http://127.0.0.1:${s.address().port}/sayfa`], { detached: true, stdio: 'ignore', env: { ...process.env, VOIDS_VERI: veri, VOIDS_SURUM_ADRESI: `http://127.0.0.1:${s.address().port}/surum` } }).unref();
+  const ac = () => spawn(exe, ['--remote-debugging-port=9333', `http://127.0.0.1:${s.address().port}/sayfa`], { detached: true, stdio: ['ignore', fs.openSync(gunluk, 'a'), fs.openSync(gunluk, 'a')], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', VOIDS_VERI: veri, VOIDS_SURUM_ADRESI: `http://127.0.0.1:${s.address().port}/surum` } }).unref();
   if (process.argv[3]) { calistir(path.resolve(process.argv[3]), ['/S']); console.log('GECTI eski sürüm kuruldu'); ac(); await kosul('eski açıldı', calisiyor, 20); await bekle(8000); await arayuz('eski sürüm sayfa ve düğmeler').catch((e) => console.log('ESKİ SÜRÜM SORUNLU:', e.message)); kapat(); await kosul('eski kapandı', () => !calisiyor(), 20); }
   calistir(kur, ['/S']); await kosul('kuruldu', () => fs.existsSync(exe) && fs.existsSync(path.join(yer, 'Kaldir.exe')), 5);
   ac(); await kosul('açıldı', calisiyor, 20);
@@ -44,4 +46,4 @@ const iz = path.join(yer, 'resources', 'iz.txt');
   if (fs.existsSync(yer + '-yeni') || fs.existsSync(yer + '-eski')) throw new Error('KALDI: artık klasör var');
   spawnSync(path.join(yer, 'Kaldir.exe'), ['/S']); await kosul('kaldırıldı', () => !fs.existsSync(exe), 40);
   process.exit(0);
-})().catch((e) => { console.error(e.message); process.exit(1); });
+})().catch((e) => { console.error(e.message); console.log('süreçler:', surecler()); try { console.log('günlük:', fs.readFileSync(gunluk, 'utf8').slice(-4000)); } catch (x) { console.log('günlük yok'); } process.exit(1); });
