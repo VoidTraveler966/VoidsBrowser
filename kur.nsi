@@ -25,6 +25,17 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Turkish"
 
+; Aynı anda iki kurulum birbirini bozmasın (elle kurarken kapanan tarayıcı da kendi güncellemesini başlatabilir).
+Function .onInit
+  System::Call 'kernel32::CreateMutex(p 0, i 0, t "VoidsBrowserKur") p .r1 ?e'
+  Pop $0
+  ${If} $0 = 183
+    MessageBox MB_OK|MB_ICONINFORMATION "Kurulum zaten sürüyor, bitmesini bekle." /SD IDOK
+    SetErrorLevel 5
+    Quit
+  ${EndIf}
+FunctionEnd
+
 Section
   ; Önce yeni klasöre açılır, sonra tek hamlede yer değiştirilir: yarıda kesilirse eski sürüm bozulmaz.
   RMDir /r "${YENI}"

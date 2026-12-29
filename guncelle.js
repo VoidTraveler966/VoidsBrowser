@@ -3,6 +3,8 @@
 const { app, net } = require('electron');
 const { spawn } = require('child_process');
 const { createHash } = require('crypto');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const fs = require('fs');
 const path = require('path');
 
@@ -60,16 +62,12 @@ class Guncelle {
       fs.mkdirSync(this.klasor, { recursive: true });
       const r = await net.fetch(v.browser_download_url);
       if (!r.ok) throw new Error('indirme ' + r.status);
-      const inen = hedef + '.inen', yaz = fs.createWriteStream(inen), h = createHash('sha256');
+      const inen = hedef + '.inen', h = createHash('sha256');
       let n = 0;
-      try {
-        for await (const p of r.body) {
-          h.update(p); n += p.length;
-          if (!yaz.write(p)) await new Promise((t, k) => { yaz.once('drain', t); yaz.once('error', k); });
-          const y = v.size ? Math.floor((n / v.size) * 100) : 0;
-          if (y !== this.d.yuzde) this.yaz({ yuzde: y });
-        }
-      } finally { await new Promise((t) => { yaz.once('error', t); yaz.end(t); }); }
+      const say = (y) => { if (y !== this.d.yuzde) this.yaz({ yuzde: y }); };
+      await pipeline(Readable.fromWeb(r.body), async function* (akis) {
+        for await (const p of akis) { h.update(p); n += p.length; if (v.size) say(Math.floor((n / v.size) * 100)); yield p; }
+      }, fs.createWriteStream(inen));
       if (h.digest('hex') !== imza) { fs.rmSync(inen, { force: true }); throw new Error('inen dosya bozuk'); }
       fs.renameSync(inen, hedef);
     }
