@@ -19,7 +19,7 @@ const AYARLAR = [
     ['engelleyiciAcik', 'Reklam engelleyici', 'Bütün sitelerde'],
   ]],
 ];
-const KISAYOL = [['Ctrl+T', 'Yeni sekme'], ['Ctrl+W', 'Sekmeyi kapat'], ['Ctrl+Shift+T', 'Kapanan sekmeyi aç'], ['Ctrl+Tab', 'Sonraki sekme'], ['Ctrl+1…9', 'O sıradaki sekme'], ['Ctrl+L', 'Adres çubuğu'], ['Ctrl+F', 'Sayfada bul'], ['Ctrl+D', 'Yer imi'], ['Ctrl+Shift+S', 'Ekran görüntüsü'], ['Ctrl + / −', 'Büyüt, küçült'], ['F11', 'Tam ekran']];
+const KISAYOL = [['Ctrl+T', 'Yeni sekme'], ['Ctrl+W', 'Sekmeyi kapat'], ['Ctrl+Shift+T', 'Kapanan sekmeyi aç'], ['Ctrl+Tab', 'Sonraki sekme'], ['Ctrl+1…9', 'O sıradaki sekme'], ['Ctrl+L', 'Adres çubuğu'], ['Ctrl+F', 'Sayfada bul'], ['Ctrl+D', 'Yer imi'], ['Ctrl+H', 'Geçmiş'], ['Ctrl+J', 'İndirilenler'], ['Ctrl+Shift+A', 'Sekme ara'], ['Ctrl+Shift+S', 'Ekran görüntüsü'], ['Ctrl + / −', 'Büyüt, küçült'], ['F11', 'Tam ekran']];
 
 const el = (ad, sinif, yazi) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi) e.textContent = yazi; return e; };
 function satir(baslik, ne, sag) {
@@ -60,7 +60,7 @@ function ayarlariCiz(a) {
       for (const x of a.istisnalar) s.push(dugmeli(x, 'Reklam engelleyici bu sitede kapalı', 'Geri aç', () => k('istisnaSil', { liste: 'istisnalar', alan: x })));
       for (const x of a.koyuIstisna) s.push(dugmeli(x, 'Koyu mod bu sitede kapalı', 'Geri aç', () => k('istisnaSil', { liste: 'koyuIstisna', alan: x })));
       if (a.izinSayisi) s.push(dugmeli('Site izinleri', `${a.izinSayisi} cevap hatırlanıyor (kamera, bildirim…)`, 'Sıfırla', () => k('izinSil')));
-      s.push(dugmeli('Geçmiş', 'Yer imlerin kalır', 'Sil', () => k('temizle', 'gecmis')), dugmeli('Çerezler ve girişler', 'Bütün sitelerden çıkış yapılır', 'Sil', () => k('temizle', 'cerez')));
+      s.push(dugmeli('Geçmiş', 'Yer imlerin ve inen dosyaların kalır', 'Sil', () => k('temizle', 'gecmis')), dugmeli('Çerezler ve girişler', 'Bütün sitelerden çıkış yapılır', 'Sil', () => k('temizle', 'cerez')));
     }
     return kutu(b, s);
   });

@@ -30,7 +30,7 @@ body.yer-ust { --yan: 0px; }
 .yer-ust #yan { left: 0; width: 100%; bottom: auto; height: 40px; padding: 3px 8px; flex-direction: row; align-items: center; }
 .yer-ust #sekmeler { order: -1; flex: 0 1 auto; min-width: 0; flex-direction: row; overflow: hidden; }
 .yer-ust .sekme { flex: 0 1 210px; width: 210px; min-width: 38px; height: 34px; }
-.yer-ust #yan .sekme .ad { display: block; } .yer-ust #yeni .ad, .yer-ust #daralt { display: none; }
+.yer-ust #yan .sekme .ad { display: block; } .yer-ust #yeni .ad, .yer-ust #sekmeAra .ad, .yer-ust #daralt { display: none; }
 .yer-ust #bul { margin-top: 40px; }
 .yer-ust main { margin-top: 40px; height: calc(100vh - 84px); }
 .fav { width: 16px; height: 16px; flex: none; border-radius: 4px; }
@@ -131,3 +131,20 @@ span.h0 { background: #1d4a73; } span.h1 { background: #553085; } span.h2 { back
 #ekranCubuk .k0 { background: #ff0055; } #ekranCubuk .k1 { background: #00f3ff; } #ekranCubuk .k2 { background: #ffd93d; } #ekranCubuk .k3 { background: #fff; }
 .satir:has(.tarzlar) { flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 14px; }
 .grup.tarzlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 4px; } .tarzlar button { width: auto; }
+#panelGovde { background: var(--yuzey); } #panelGovde section { height: 100vh; display: flex; flex-direction: column; gap: 8px; padding: 14px 10px 10px; }
+#panelGovde h2 { font-size: 14px; font-weight: 600; padding: 0 8px; } #panelGovde p { padding: 8px; color: var(--soluk); }
+.kayar { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--yuzey2) transparent; }
+.inen { flex: none; display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 6px 6px 6px 10px; border-radius: 9px; } .acilir:hover { background: var(--yuzey2); }
+.inen .orta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .inen .ad { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inen small, #sonuclar small, .gec small, .gec time { color: var(--soluk); font-size: 12px; } .inen button { width: 28px; height: 28px; flex: none; } .inen button:hover:not(:disabled) { background: var(--yuzey3); }
+progress { appearance: none; width: 100%; height: 4px; border: 0; margin-top: 2px; } progress::-webkit-progress-bar { background: var(--yuzey2); border-radius: 2px; } progress::-webkit-progress-value { background: var(--camgobegi); border-radius: 2px; }
+.alt { display: flex; gap: 6px; } .alt button { flex: 1; }
+#sekmeYazi, #gecmisYazi { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--yuzey2); border: 1px solid transparent; } #sekmeYazi:focus, #gecmisYazi:focus { border-color: var(--camgobegi); }
+#sonuclar .sekme { padding-right: 12px; } #sonuclar .sekme:hover { background: var(--yuzey2); } #sonuclar small { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#kod { width: 260px; height: 260px; align-self: center; border-radius: 10px; }
+#gecmis { display: block; padding: 36px max(24px, calc(50% - 340px)) 40px; scrollbar-width: thin; scrollbar-color: var(--yuzey2) transparent; }
+#gecmis h1 { font-size: 26px; font-weight: 600; margin-bottom: 18px; } #gecmis h2 { font-size: 15px; font-weight: 600; padding: 20px 0 6px 12px; }
+#gecmisUst { display: flex; gap: 8px; } #gecmisYazi { flex: 1; background: var(--yuzey); } #gecmis .bos { color: var(--soluk); padding: 24px 12px; }
+.gec { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 12px; border-radius: 9px; } .gec:hover, .gec:focus-visible { background: var(--yuzey); }
+.gec .ad { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gec small { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gec time { width: 36px; font-variant-numeric: tabular-nums; }
+.gec .sil { width: 26px; height: 26px; visibility: hidden; } .gec:hover .sil, .gec:focus-within .sil { visibility: visible; }

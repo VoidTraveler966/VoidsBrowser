@@ -1,7 +1,7 @@
 {
   "name": "voids-browser",
   "productName": "Void's Browser",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Void's Browser",
   "author": "VoidTraveler",
   "main": "main.js",
@@ -13,6 +13,7 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "@ghostery/adblocker-electron": "^2.20.3"
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "qrcode-generator": "^2.0.4"
   }
 }

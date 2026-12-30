@@ -38,6 +38,7 @@
 </header>
 <aside id="yan">
   <button id="yeni" title="Yeni sekme (Ctrl+T)"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="ad">Yeni sekme</span></button>
+  <button id="sekmeAra" hidden title="Sekme ara (Ctrl+Shift+A)"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.200"/><path d="m10.200 10.200 3.300 3.300"/></svg><span class="ad">Sekme ara</span></button>
   <div id="sekmeler" role="tablist" aria-orientation="vertical"></div>
   <button id="siteDugme" title="Void Traveler sitesini aç"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.600"/><path d="M4.700 9.500C2.500 10.900 1.200 12.200 1.600 12.800c.6.9 4-.6 7.600-3.200s6-5.500 5.300-6.400c-.4-.6-2 0-4.100 1.200"/></svg><span class="ad">Void Traveler</span></button>
   <button id="ayarDugme" title="Ayarlar"><svg viewBox="0 0 16 16"><path d="M2 5h7M12 5h2M2 11h2M7 11h7"/><circle cx="10.5" cy="5" r="1.500"/><circle cx="5.500" cy="11" r="1.500"/></svg><span class="ad">Ayarlar</span></button>
@@ -51,12 +52,18 @@
   <p id="toplam"></p>
 </main>
 <main id="ayarlar" hidden></main>
+<main id="gecmis" hidden>
+  <h1>Geçmiş</h1>
+  <div id="gecmisUst"><input id="gecmisYazi" type="text" placeholder="Geçmişte ara" autocomplete="off" spellcheck="false" aria-label="Geçmişte ara"><button id="gecmisHepsi" class="duz">Hepsini sil</button></div>
+  <div id="gecmisListe"></div>
+</main>
 <main id="hata" hidden>
   <h1></h1><p id="hataNe"></p><code id="hataKod"></code>
   <button id="tekrar">Tekrar dene</button>
 </main>
 <script src="ortak.js"></script>
 <script src="ayarlar.js"></script>
+<script src="gecmis.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

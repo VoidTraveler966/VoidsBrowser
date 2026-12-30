@@ -22,6 +22,7 @@ const BOS = {
   yerImleri: [],
   sabitler: [],
   gecmis: [],
+  indirilenler: [],
   oturum: { sekmeler: [], aktif: 0 },
   izinler: {},
   pencere: null,

@@ -1,7 +1,6 @@
 // Void's Browser ana dosya: pencere, sekmeler, kısayollar, indirme, izinler.
 const { app, BrowserWindow, WebContentsView, Menu, ipcMain, session, dialog, shell, clipboard } = require('electron');
 const path = require('path');
-const fs = require('fs');
 const { Depo } = require('./depo');
 const { Engelleyici } = require('./engelleyici');
 const { adreseCevir, alanAdi, ara, motorSec } = require('./adres');
@@ -16,6 +15,9 @@ const { Sabitler } = require('./sabitler');
 const ton = require('./ton');
 const { Guncelle } = require('./guncelle');
 const { Ekran } = require('./ekran');
+const { Panel, karekod } = require('./panel');
+const { Indirme } = require('./indirme');
+const { gecmisAra } = require('./gecmis');
 
 const UST = 44;            // araç çubuğu yüksekliği
 const SERIT = 40;          // sekmeler üstteyken şeridin yüksekliği
@@ -29,7 +31,7 @@ const uykuMs = () => Number(process.env.VOIDS_UYKU_MS) || (depo.v.uyku ? depo.v.
 if (process.env.VOIDS_VERI) app.setPath('userData', process.env.VOIDS_VERI);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, depo, engel, ses, sabit, gunc, ekran;
+let win, depo, engel, ses, sabit, gunc, ekran, panel, indir;
 let yenidenAc = false;
 let sekmeler = [];
 let aktifId = 0;
@@ -37,7 +39,6 @@ let siradakiId = 1;
 let kapananlar = [];
 let bulAcik = false;
 let tamEkran = false;
-let indirmeler = [];
 
 // ---------- yardımcılar ----------
 const bul = (id) => sekmeler.find((s) => s.id === id);
@@ -79,7 +80,9 @@ function yenile() {
       yanDar: depo.v.yanDar,
       yer: depo.v.sekmeYeri,
       sesVar: !!a && !!a.ses,
-      indirme: indirmeler[indirmeler.length - 1] || null,
+      indirme: indir.gorulmeyen,
+      gecmiste: !!a && !!a.gecmis,
+      gecmisSayi: depo.v.gecmis.length ? depo.v.gecmis[0].t + depo.v.gecmis.length : 0,
       sabitler: depo.v.sabitler.map((x) => ({ ...x, acik: sekmeler.some((s) => s.sabitId === x.id && s.view) })),
       sabitMi: sabit.sabitMi(a),
       renk: depo.v.renk,
@@ -95,6 +98,11 @@ function yenile() {
     };
     win.webContents.send('durum', durum);
     sabit.view.webContents.send('durum', durum);
+    panel.view.webContents.send('durum', {
+      renk: durum.renk, tema: durum.tema,
+      ...(panel.tur === 'indir' && { indirilenler: depo.v.indirilenler }),
+      ...(panel.tur === 'ara' && { acikSekmeler: sekmeler.filter((s) => s.id !== aktifId).sort((x, y) => y.son - x.son).map((s) => ({ id: s.id, baslik: s.baslik, url: s.url, alan: alanAdi(s.url), fav: s.fav, gizli: !!s.gizli })) }),
+    });
     if (ekran.acik) ekran.view.webContents.send('durum', durum);
   }, 30);
 }
@@ -110,6 +118,7 @@ function oturumuYaz() {
 function yerlestir() {
   if (!win || win.isDestroyed()) return;
   sabit.yerlestir();
+  panel.yerlestir();
   const [w, h] = win.getContentSize();
   const yer = depo.v.sekmeYeri;
   const y = tamEkran ? 0 : UST + (yer === 'ust' ? SERIT : 0) + (bulAcik ? BUL : 0);
@@ -138,7 +147,7 @@ function sekmeAc(url, { arkada = false, yaninda = false } = {}) {
 function sec(id) {
   const s = bul(id);
   if (!s) return;
-  ekran.kapat();
+  ekran.kapat(); panel.kapat();
   const eski = aktif();
   if (eski) eski.son = Date.now();
   if (eski && eski !== s) videoyuKoseyeAl(eski);
@@ -149,7 +158,7 @@ function sec(id) {
   if (s.kosede) { s.kosede = false; kose.geriAl(s.view.webContents); }
   yerlestir();
   if (s.view && !s.hata) s.view.webContents.focus();
-  else if (!s.ayar) adreseOdaklan();
+  else if (!s.ayar && !s.gecmis) adreseOdaklan();
   oturumuYaz();
   yenile();
 }
@@ -215,7 +224,7 @@ function sekmeyiSil(s) {
 function git(s, url, httpDene = false) {
   s.httpDene = httpDene;
   s.hata = null;
-  s.ayar = false;
+  s.ayar = s.gecmis = false;
   s.url = url;
   s.baslik = alanAdi(url) || url;
   s.fav = '';
@@ -307,7 +316,7 @@ function gorunumKur(s) {
     if (c === 0) e.preventDefault(); else s.kapaniyor = false;
   });
   wc.on('destroyed', () => { if (benim()) { if (!win.isDestroyed()) win.contentView.removeChildView(view); s.view = null; sekmeyiSil(s); } });
-  wc.on('enter-html-full-screen', () => { tamEkran = true; sabit.kapat(); win.setFullScreen(true); yerlestir(); });
+  wc.on('enter-html-full-screen', () => { tamEkran = true; sabit.kapat(); panel.kapat(); win.setFullScreen(true); yerlestir(); });
   wc.on('leave-html-full-screen', () => { tamEkran = false; win.setFullScreen(false); yerlestir(); });
   wc.on('found-in-page', (e, r) => { if (benim()) win.webContents.send('bulunan', { sira: r.activeMatchOrdinal, toplam: r.matches }); });
   wc.on('input-event', (e, g) => { if (['mouseDown', 'keyDown', 'rawKeyDown', 'gestureTap'].includes(g.type)) s.sonDokunus = Date.now(); });
@@ -412,7 +421,7 @@ function tarzDegisti() {
   depo.v.renk = ton.TARZ[depo.v.tarz].renk;
   win.setBackgroundColor(ton.hex('#050510'));
   win.setTitleBarOverlay({ color: ton.hex('#050510'), symbolColor: '#c9cbe0', height: 43 });
-  sabit.view.setBackgroundColor(ton.hex('#14152a'));
+  sabit.view.setBackgroundColor(ton.hex('#14152a')); panel.renk();
   for (const s of sekmeler) if (s.view) {
     const wc = s.view.webContents;
     if (arananYazi(wc.getURL())) wc.reload();   // arama sayfası baştan boyanır
@@ -443,6 +452,9 @@ function kisayol(g) {
   const k = g.key.toLowerCase();
   const ctrl = (g.control || g.meta) && !g.alt;   // AltGr (Ctrl+Alt) Türkçe klavyede harf yazar
   if (ctrl) {
+    if (k === 'a' && g.shift) { panel.ac('ara'); return true; }
+    if (k === 'j') { indirilenler(); return true; }
+    if (k === 'h') { gecmisAc(); return true; }
     if (k === 's' && g.shift) { ekranAc(); return true; }
     if (k === 't') { g.shift ? kapananiAc() : sekmeAc(); return true; }
     if (k === 'w') { kapat(aktifId); return true; }
@@ -467,26 +479,36 @@ function kisayol(g) {
   return false;
 }
 
+const MOTOR_ADI = { google: "Google'da", duckduckgo: "DuckDuckGo'da", bing: "Bing'de" };
+const ceviri = (t) => 'https://translate.google.com/?sl=auto&tl=tr&op=translate&text=' + encodeURIComponent(t.slice(0, 4000));
+function telefona(url) { if (webMi(url)) panel.ac('qr', { kod: karekod(url), alan: alanAdi(url) }); }
+function indirilenler() { indir.gorulmeyen = indir.suruyor ? indir.gorulmeyen : null; panel.ac('indir'); yenile(); }
+
 function sagTik(s, p) {
   const wc = s.view.webContents;
   const m = [];
   if (webMi(p.linkURL)) {
     m.push({ label: 'Bağlantıyı yeni sekmede aç', click: () => sekmeAc(p.linkURL, { arkada: true, yaninda: true }) });
-    m.push({ label: 'Bağlantıyı kopyala', click: () => clipboard.writeText(p.linkURL) }, { type: 'separator' });
+    m.push({ label: 'Bağlantıyı kopyala', click: () => clipboard.writeText(p.linkURL) });
+    m.push({ label: 'Bağlantıyı telefona gönder', click: () => telefona(p.linkURL) }, { type: 'separator' });
   }
   if (p.mediaType === 'image' && p.srcURL) {
     m.push({ label: 'Resmi kaydet', click: () => wc.downloadURL(p.srcURL) });
     m.push({ label: 'Resmi kopyala', click: () => wc.copyImageAt(p.x, p.y) }, { type: 'separator' });
   }
   if (p.isEditable) m.push({ label: 'Kes', role: 'cut', enabled: p.editFlags.canCut }, { label: 'Kopyala', role: 'copy', enabled: p.editFlags.canCopy }, { label: 'Yapıştır', role: 'paste', enabled: p.editFlags.canPaste }, { type: 'separator' });
-  else if (p.selectionText.trim()) {
-    const t = p.selectionText.trim();
-    m.push({ label: 'Kopyala', role: 'copy' });
-    m.push({ label: `Google'da ara: ${t.slice(0, 25).replace(/&/g, '&&')}${t.length > 25 ? '…' : ''}`, click: () => sekmeAc(ara(t), { yaninda: true }) }, { type: 'separator' });
+  else if (p.selectionText.trim()) m.push({ label: 'Kopyala', role: 'copy' });
+  // Şifre kutusundaki yazı hiçbir yere gönderilmez.
+  const t = p.formControlType === 'input-password' ? '' : p.selectionText.trim();
+  if (t) {
+    const kisa = t.slice(0, 25).replace(/\s+/g, ' ').replace(/&/g, '&&') + (t.length > 25 ? '…' : '');
+    m.push({ label: `Türkçeye çevir: ${kisa}`, click: () => sekmeAc(ceviri(t), { yaninda: true }) });
+    m.push({ label: `${MOTOR_ADI[depo.v.arama]} ara: ${kisa}`, click: () => sekmeAc(ara(t), { yaninda: true }) }, { type: 'separator' });
   }
   m.push(
     { label: 'Geri', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
     { label: 'Yenile', click: () => wc.reload() },
+    ...(webMi(s.url) ? [{ label: 'Sayfayı telefona gönder', click: () => telefona(s.url) }] : []),
     { label: 'İncele', click: () => wc.inspectElement(p.x, p.y) },
   );
   Menu.buildFromTemplate(m).popup({ window: win });
@@ -497,14 +519,17 @@ function boyutla(wc) {
   const z = Math.round(wc.getZoomFactor() * 1000) / 10;
   if (z !== depo.v.yakinlik && ayarlar.SECENEK.yakinlik.includes(z)) wc.setZoomFactor(depo.v.yakinlik / 100);
 }
-function ayarAc() {
-  const s = sekmeler.find((x) => x.ayar);
-  if (s) return sec(s.id);
+// Ayarlar ve Geçmiş: tarayıcının kendi sayfaları, boş sekmede açılır.
+function icSayfa(ad, baslik) {
+  const s = sekmeler.find((x) => x[ad]);
+  if (s) { sec(s.id); win.webContents.focus(); return; }
   const a = aktif();
-  const y = a && !a.url ? a : sekmeAc();
-  y.ayar = true; y.baslik = 'Ayarlar';
+  const y = a && !a.url && !a.ayar && !a.gecmis ? a : sekmeAc();
+  y[ad] = true; y.baslik = baslik;
   win.webContents.focus(); yenile();
 }
+const ayarAc = () => icSayfa('ayar', 'Ayarlar');
+const gecmisAc = () => icSayfa('gecmis', 'Geçmiş');
 function ayarDegistir({ ad, deger } = {}) {
   if (!ayarlar.gecerli(ad, deger)) return;
   depo.v[ad] = deger;
@@ -525,13 +550,15 @@ function menuAc() {
   const a = aktif();
   const alan = a ? alanAdi(a.url) : '';
   const kisalt = (t) => (t.length > 50 ? t.slice(0, 50) + '…' : t).replace(/&/g, '&&');
-  const g = depo.v.gecmis.slice(0, 20).map((x) => ({ label: kisalt(x.baslik || x.url), click: () => sekmeAc(x.url) }));
+  const g = depo.v.gecmis.slice(0, 10).map((x) => ({ label: kisalt(x.baslik || x.url), click: () => sekmeAc(x.url) }));
   Menu.buildFromTemplate([
     { label: 'Yeni sekme', accelerator: 'Ctrl+T', registerAccelerator: false, click: () => sekmeAc() },
     { label: 'Kapanan sekmeyi aç', accelerator: 'Ctrl+Shift+T', registerAccelerator: false, enabled: kapananlar.length > 0, click: kapananiAc },
     { type: 'separator' },
-    { label: 'Geçmiş', submenu: g.length ? g : [{ label: 'Boş', enabled: false }] },
-    { label: 'İndirilenler klasörü', click: () => shell.openPath(app.getPath('downloads')) },
+    { label: 'Geçmiş', submenu: [{ label: 'Hepsini gör ve ara', accelerator: 'Ctrl+H', registerAccelerator: false, click: gecmisAc }, { type: 'separator' }, ...(g.length ? g : [{ label: 'Boş', enabled: false }])] },
+    { label: 'İndirilenler', accelerator: 'Ctrl+J', registerAccelerator: false, click: indirilenler },
+    { label: 'Sekme ara', accelerator: 'Ctrl+Shift+A', registerAccelerator: false, click: () => panel.ac('ara') },
+    { label: 'Sayfayı telefona gönder', enabled: !!a && webMi(a.url), click: () => telefona(a.url) },
     { label: 'Sayfada bul', accelerator: 'Ctrl+F', registerAccelerator: false, click: bulAc },
     { label: 'Ekran görüntüsü', accelerator: 'Ctrl+Shift+S', registerAccelerator: false, enabled: !!a && !!a.view && !a.hata, click: ekranAc },
     { label: 'Yazdır', accelerator: 'Ctrl+P', registerAccelerator: false, click: () => sayfada((wc) => wc.print()) },
@@ -547,10 +574,10 @@ async function temizle(cerez) {
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning', buttons: ['Sil', 'Vazgeç'], defaultId: 1, cancelId: 1, noLink: true,
     message: cerez ? 'Çerezler ve girişler silinsin mi?' : 'Geçmiş silinsin mi?',
-    detail: cerez ? 'Bütün sitelerden çıkış yapılır.' : 'Yer imlerin kalır.',
+    detail: cerez ? 'Bütün sitelerden çıkış yapılır.' : 'İndirilenler listesi de silinir. Yer imlerin ve inen dosyaların kalır.',
   });
   if (response !== 0) return;
-  if (cerez) { await ses.clearStorageData(); await ses.clearCache(); } else { depo.v.gecmis = []; kapananlar = []; depo.hemenKaydet(); }
+  if (cerez) { await ses.clearStorageData(); await ses.clearCache(); } else { depo.v.gecmis = []; kapananlar = []; indir.temizle(); depo.hemenKaydet(); }
   yenile();
 }
 
@@ -583,21 +610,6 @@ function izinleriKur() {
   });
 }
 
-function indirmeyiKur() {
-  ses.on('will-download', (e, item) => {
-    const klasor = app.getPath('downloads');
-    const { name, ext } = path.parse(path.basename(item.getFilename()) || 'dosya');
-    let yol = path.join(klasor, name + ext);
-    for (let n = 1; fs.existsSync(yol) || indirmeler.some((x) => x.yol === yol && x.durum === 'iniyor'); n++) yol = path.join(klasor, `${name} (${n})${ext}`);
-    item.setSavePath(yol);
-    const k = { ad: path.basename(yol), yol, yuzde: 0, durum: 'iniyor' };
-    indirmeler.push(k);
-    item.on('updated', () => { const t = item.getTotalBytes(); k.yuzde = t ? Math.round((item.getReceivedBytes() / t) * 100) : 0; yenile(); });
-    item.once('done', (ev, d) => { k.durum = d === 'completed' ? 'bitti' : 'olmadi'; yenile(); });
-    yenile();
-  });
-}
-
 // ---------- arayüzden gelen istekler ----------
 const KOMUT = {
   yeniSekme: () => sekmeAc(),
@@ -626,8 +638,19 @@ const KOMUT = {
   sustur: (id) => { const s = bul(id); if (s && s.view) { s.sessiz = !s.sessiz; s.view.webContents.setAudioMuted(s.sessiz); yenile(); } },
   bulYaz: ({ yazi, ileri, devam }) => sayfada((wc) => { if (yazi) wc.findInPage(yazi, { forward: ileri !== false, findNext: !devam }); else wc.stopFindInPage('clearSelection'); }),
   bulKapat,
-  indirmeGoster: () => { const i = indirmeler[indirmeler.length - 1]; if (i && i.durum === 'bitti') shell.showItemInFolder(i.yol); },
-  indirmeGizle: () => { indirmeler = indirmeler.filter((i) => i.durum === 'iniyor'); yenile(); },
+  indirilenler,
+  inenAc: (id) => indir.ac(id),
+  inenGoster: (id) => indir.goster(id),
+  inenDuraklat: (id) => indir.duraklat(id),
+  inenIptal: (id) => indir.iptal(id),
+  inenCikar: (id) => indir.cikar(id),
+  inenTemizle: () => indir.temizle(),
+  indirmeKlasoru: () => shell.openPath(app.getPath('downloads')),
+  sekmeAra: () => panel.ac('ara'),
+  sekmeyeGec: (id) => { const s = bul(id); if (s) goster(s); },
+  gecmis: gecmisAc,
+  gecmisSil: (url) => { depo.v.gecmis = depo.v.gecmis.filter((x) => x.url !== url); depo.kaydet(); },
+  arkadaAc: (url) => { if (webMi(url)) sekmeAc(url, { arkada: true, yaninda: true }); },
   sayfayaDon: () => sayfada((wc, a) => { if (!a.hata) wc.focus(); }),
   sabitListe: () => sabit.degistir(),
   sabitle: () => sabit.sabitle(aktif()),
@@ -667,18 +690,25 @@ function pencereKur() {
   win.webContents.on('before-input-event', (e, g) => { if (kisayol(g)) e.preventDefault(); });
   for (const o of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) win.on(o, () => { ekran.kapat(); yerlestir(); });
   win.on('app-command', (e, k) => { if (k === 'browser-backward') KOMUT.geri(); if (k === 'browser-forward') KOMUT.ileri(); });
-  win.on('close', () => {
+  win.on('close', (e) => {
+    if (indir.suruyor) {
+      const c = dialog.showMessageBoxSync(win, { type: 'question', message: 'İnen dosya var', detail: 'Kapatırsan indirme yarıda kalır.', buttons: ['Yine de kapat', 'Vazgeç'], defaultId: 1, cancelId: 1, noLink: true });
+      if (c !== 0) { yenidenAc = false; delete depo.v.tekDevam; return e.preventDefault(); }
+    }
     depo.v.buyuk = win.isMaximized();
     if (!win.isMaximized() && !win.isFullScreen() && !win.isMinimized()) depo.v.pencere = win.getBounds();
     oturumuYaz();
     depo.hemenKaydet();
     ekran.kapat();
+    panel.view.webContents.close();
     sabit.view.webContents.close();
     for (const s of sekmeler) { const v = s.view; s.view = null; if (v) v.webContents.close(); }
   });
-  ekran = new Ekran({ win, indi: (k) => { indirmeler.push(k); yenile(); } });
+  ekran = new Ekran({ win, indi: (k) => indir.ekle(k) });
+  panel = new Panel({ win, yenile, kisayol, don: () => KOMUT.sayfayaDon() });
   sabit = new Sabitler({ win, depo, sekmeler: () => sekmeler, goster, sekmeAc, sekmeyiSil, yenile, kisayol });
   sabit.kur();
+  panel.kur();
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 }
 
@@ -701,12 +731,14 @@ app.whenReady().then(() => {
   });
   engel.bagla(ses, ipcMain);
   izinleriKur();
-  indirmeyiKur();
+  indir = new Indirme({ depo, yenile, win: () => win });
+  indir.bagla(ses);
   ipcMain.on('komut', (e, ad, veri) => {
-    if ((e.sender !== win.webContents && e.sender !== sabit.view.webContents && !(ekran.acik && e.sender === ekran.view.webContents)) || !Object.hasOwn(KOMUT, ad)) return;
+    if ((e.sender !== win.webContents && e.sender !== sabit.view.webContents && e.sender !== panel.view.webContents && !(ekran.acik && e.sender === ekran.view.webContents)) || !Object.hasOwn(KOMUT, ad)) return;
     KOMUT[ad](veri);
   });
   ipcMain.handle('tamamla', (e, yazi) => (e.sender === win.webContents ? tamamla(String(yazi)) : null));
+  ipcMain.handle('gecmis', (e, yazi) => (e.sender === win.webContents ? gecmisAra(depo.v.gecmis, yazi) : []));
   pencereKur();
 
   // Son oturum: sekmeler uyur halde gelir, sadece açık olan yüklenir.
@@ -732,4 +764,4 @@ app.on('second-instance', (e, argv) => {
 });
 app.on('will-quit', () => { if (gunc) gunc.kur(yenidenAc); });
 app.on('window-all-closed', () => app.quit());
-if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran }), sekmeAc, uyut };
+if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran, panel, indir }), sekmeAc, uyut, sagTik };

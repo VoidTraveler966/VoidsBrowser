@@ -117,7 +117,7 @@ window.voids.dinle('durum', (yeni) => {
   $('daralt').title = d.yanDar ? 'Sekmeleri genişlet' : 'Sekmeleri daralt'; $('daralt').setAttribute('aria-label', $('daralt').title);
   const i = d.indirme;
   $('indirme').hidden = !i;
-  if (i) { $('indirme').textContent = i.durum === 'iniyor' ? `↓ %${i.yuzde} ${i.ad}` : i.durum === 'bitti' ? `✓ ${i.ad}` : `İnmedi: ${i.ad}`; $('indirme').title = i.durum === 'bitti' ? 'Klasörde göster' : i.ad; }
+  if (i) { $('indirme').textContent = i.durum === 'iniyor' ? `↓ %${i.yuzde} ${i.ad}` : i.durum === 'bitti' ? `✓ ${i.ad}` : `İnmedi: ${i.ad}`; $('indirme').title = 'İndirilenler (Ctrl+J)'; }
   $('bul').hidden = !d.bulAcik;
   $('hata').hidden = !d.hata;
   if (d.hata) hatayiCiz(d.hata);
@@ -127,7 +127,9 @@ window.voids.dinle('durum', (yeni) => {
   document.body.classList.add('renk-' + d.renk);
   $('sabitler').hidden = !d.sabitUstte;
   $('saat').hidden = !d.saat; $('gezegen').hidden = d.saat;
-  $('baslangic').hidden = !!d.url || ayarda;
+  gecmisGoster(!d.url && d.gecmiste, d.gecmisSayi);
+  $('sekmeAra').hidden = d.sekmeler.length < 6;
+  $('baslangic').hidden = !!d.url || ayarda || d.gecmiste;
   if (!d.url) { kareleriCiz(); $('toplam').textContent = d.toplam ? `Bugüne kadar ${d.toplam.toLocaleString('tr')} reklam ve takipçi engellendi` : ''; }
 });
 
@@ -150,12 +152,11 @@ adres.addEventListener('keydown', (e) => { if (e.key === 'Escape') { duzenleniyo
 $('cubuk').addEventListener('submit', (e) => { e.preventDefault(); const y = adres.value; duzenleniyor = false; if (y.trim()) { k('git', y); adres.blur(); } });
 $('araYazi').addEventListener('input', (e) => tamamlat($('araYazi'), e));
 $('araForm').addEventListener('submit', (e) => { e.preventDefault(); k('git', $('araYazi').value); });
-window.voids.dinle('adres-odak', () => setTimeout(() => (d.url ? adres : $('araYazi')).focus(), 40));
+window.voids.dinle('adres-odak', () => setTimeout(() => (d.url || d.ayar || d.gecmiste ? adres : $('araYazi')).focus(), 40));
 
 // Düğmeler
-for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['siteDugme', 'site'], ['ayarDugme', 'ayarlar'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
+for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['siteDugme', 'site'], ['ayarDugme', 'ayarlar'], ['indirme', 'indirilenler'], ['sekmeAra', 'sekmeAra'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
 $('yenile').addEventListener('click', () => k(d.yukleniyor ? 'dur' : 'yenile'));
-$('indirme').addEventListener('click', () => { if (d.indirme.durum === 'bitti') k('indirmeGoster'); if (d.indirme.durum !== 'iniyor') k('indirmeGizle'); });
 
 // Sayfada bul
 const bulYazi = $('bulYazi');

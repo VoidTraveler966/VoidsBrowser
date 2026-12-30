@@ -18,6 +18,9 @@ Lacivert, sade ve reklam engelleyicili Windows tarayıcısı. [English below](#e
 - **Reklam engelleyici:** Türkçe siteler için ek listesi var. Kalkan simgesine basınca o sitede kapanır.
 - **Tarzlar:** Gece, Siyah, Mor, Orman, Bordo, Okyanus. Tarayıcı da siteler de aynı renge geçer.
 - **Ekran görüntüsü:** Alan seç, üstüne çiz, kaydet ya da kopyala (Ctrl+Shift+S).
+- **İndirilenler:** Yüzdesini gör, duraklat, tek tıkla aç (Ctrl+J).
+- **Aramalar:** Geçmişte (Ctrl+H) ve açık sekmelerde (Ctrl+Shift+A) ara. Seçtiğin yazıyı sağ tıkla Türkçeye çevir.
+- **Telefona gönder:** Sayfanın karekodunu telefonunla okut.
 - **Koyu mod:** Siteler seçtiğin tarzın rengine döner. Ay simgesiyle site site kapatılır.
 - **Sekmeler solda, sağda ya da üstte:** Yerini sen seçersin.
 - **Sabitlenmişler:** Sabitlediğin sekme kapansa da sağ üstte durur, kaldığı yerden açılır.
@@ -51,6 +54,7 @@ Yeni sürüm için `package.json` içindeki `version` değerini artırıp `main`
 
 - [Electron](https://www.electronjs.org/) (MIT)
 - [Ghostery Adblocker](https://github.com/ghostery/adblocker) (MPL-2.0)
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT)
 - Reklam listeleri: [EasyList](https://easylist.to/), [uBlock Origin](https://github.com/uBlockOrigin/uAssets), [AdGuard Türkçe](https://github.com/AdguardTeam/FiltersRegistry). Listeler kendi lisanslarına tabidir.
 
 Kodun lisansı: [MIT](LICENSE)
