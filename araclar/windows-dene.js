@@ -9,6 +9,7 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const kosul = async (ad, f, sn = 90) => { for (let i = 0; i < sn * 2; i++) { if (f()) { console.log('GECTI', ad, (i / 2) + ' sn'); return; } await bekle(500); } console.log(fs.existsSync(yer) ? fs.readdirSync(yer).join() : 'klasör yok'); throw new Error('KALDI ' + ad); };
 const surecler = () => spawnSync('tasklist', ['/FO', 'CSV', '/NH']).stdout.toString().split(/\r?\n/).filter((x) => x.startsWith('"Void\'s Browser'));
 const calisiyor = () => surecler().length > 0;
+const kuruyor = () => spawnSync('tasklist', ['/FO', 'CSV', '/NH']).stdout.toString().includes('VoidsBrowser-Kur');
 const gunluk = path.join(os.tmpdir(), 'voids-gunluk.txt');
 const calistir = (d, a) => { const r = spawnSync(d, a, { timeout: 180000 }); if (r.status !== 0) throw new Error(`${path.basename(d)} ${a} -> ${r.status} ${r.error || ''}`); };
 const kapat = () => console.log('taskkill:', spawnSync('taskkill', ['/IM', "Void's Browser.exe"]).stdout.toString().trim().slice(0, 300));
@@ -33,14 +34,17 @@ const iz = path.join(yer, 'resources', 'iz.txt');
     console.log('GECTI', ad); js = 0;
   };
   const ac = () => spawn(exe, ['--remote-debugging-port=9333', `http://127.0.0.1:${s.address().port}/sayfa`], { detached: true, stdio: ['ignore', fs.openSync(gunluk, 'a'), fs.openSync(gunluk, 'a')], env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', VOIDS_VERI: veri, VOIDS_SURUM_ADRESI: `http://127.0.0.1:${s.address().port}/surum` } }).unref();
-  if (process.argv[3]) { calistir(path.resolve(process.argv[3]), ['/S']); console.log('GECTI eski sürüm kuruldu'); ac(); await kosul('eski açıldı', calisiyor, 20); await bekle(8000); await arayuz('eski sürüm sayfa ve düğmeler').catch((e) => console.log('ESKİ SÜRÜM SORUNLU:', e.message)); kapat(); await kosul('eski kapandı', () => !calisiyor(), 20); }
+  if (process.argv[3]) { calistir(path.resolve(process.argv[3]), ['/S']); console.log('GECTI eski sürüm kuruldu'); ac(); await kosul('eski açıldı', calisiyor, 20); await bekle(8000); await arayuz('eski sürüm sayfa ve düğmeler').catch((e) => console.log('ESKİ SÜRÜM SORUNLU:', e.message)); 
+    // Eski sürüm yenisini kendisi indirip kapanınca kurmalı: arkadaşların bilgisayarında olacak olan bu.
+    await kosul('eski sürüm yenisini indirdi', () => fs.existsSync(path.join(veri, 'guncelleme', 'VoidsBrowser-Kur-99.0.0.exe')), 60); await bekle(3000);
+    fs.writeFileSync(iz, 'x'); kapat(); await kosul('eski sürüm kendini güncelledi', () => !fs.existsSync(iz) && fs.existsSync(exe)); await kosul('kurulum bitti', () => !kuruyor(), 60); }
   calistir(kur, ['/S']); await kosul('kuruldu', () => fs.existsSync(exe) && fs.existsSync(path.join(yer, 'Kaldir.exe')), 5);
   ac(); await kosul('açıldı', calisiyor, 20);
   await kosul('güncelleme indi', () => fs.existsSync(path.join(veri, 'guncelleme', 'VoidsBrowser-Kur-99.0.0.exe')), 60);
   await bekle(6000); await arayuz('yeni sürüm sayfa ve düğmeler'); fs.writeFileSync(iz, 'x');
   kapat(); await kosul('kapanınca güncellendi', () => !fs.existsSync(iz) && fs.existsSync(exe)); await bekle(3000);
   if (calisiyor()) throw new Error('KALDI: kendiliğinden açılmamalıydı');
-  ac(); await kosul('güncel hâli açıldı', calisiyor, 20); await bekle(6000); await arayuz('güncellemeden sonra sayfa ve düğmeler'); fs.writeFileSync(iz, 'x');
+  await kosul('kurulum bitti', () => !kuruyor(), 60); ac(); await kosul('güncel hâli açıldı', calisiyor, 20); await bekle(6000); await arayuz('güncellemeden sonra sayfa ve düğmeler'); fs.writeFileSync(iz, 'x');
   calistir(kur, ['/S', '/AC']); await kosul('açıkken güncellendi', () => !fs.existsSync(iz)); await kosul('yeniden açıldı', calisiyor, 20);
   await bekle(5000); if (!calisiyor()) throw new Error('KALDI: açık kalmadı');
   if (fs.existsSync(yer + '-yeni') || fs.existsSync(yer + '-eski')) throw new Error('KALDI: artık klasör var');
