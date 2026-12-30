@@ -148,3 +148,5 @@ progress { appearance: none; width: 100%; height: 4px; border: 0; margin-top: 2p
 .gec { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 12px; border-radius: 9px; } .gec:hover, .gec:focus-visible { background: var(--yuzey); }
 .gec .ad { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gec small { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gec time { width: 36px; font-variant-numeric: tabular-nums; }
 .gec .sil { width: 26px; height: 26px; visibility: hidden; } .gec:hover .sil, .gec:focus-within .sil { visibility: visible; }
+.kodSatiri { display: flex; gap: 6px; flex: none; } .girisKodu { user-select: text; color: var(--camgobegi); font-size: 17px; font-weight: 600; letter-spacing: .06em; }
+.girisKodu { white-space: nowrap; }

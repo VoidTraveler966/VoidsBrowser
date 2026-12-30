@@ -64,11 +64,24 @@ function ayarlariCiz(a) {
     }
     return kutu(b, s);
   });
+  const hesap = [];
+  if (a.giris) {
+    const h = a.giris;
+    if (h.durum === 'yok') hesap.push(dugmeli('GitHub ile giriş', h.hata || 'Ayarların, tarzın ve sabitlenmişlerin öteki bilgisayarında da aynı olur. Geçmiş ve şifreler gitmez', 'Giriş yap', () => k('gir')));
+    if (h.durum === 'kod') {
+      const g = el('div', 'kodSatiri'), ac = el('button', 'duz', 'Kodu kopyala ve GitHub\'ı aç'), v = el('button', 'duz', 'Vazgeç');
+      ac.addEventListener('click', () => k('girisOnay')); v.addEventListener('click', () => k('girisVazgec')); g.append(ac, v);
+      const s = satir('Kodun: ', 'GitHub\'da bu kodu yapıştırıp onayla, burası kendiliğinden geçer', g); s.querySelector('b').append(el('span', 'girisKodu', h.kod)); hesap.push(s);
+    }
+    if (h.durum === 'girildi') hesap.push(
+      dugmeli(h.ad, h.hata || (h.son ? 'Son eşitleme ' + new Date(h.son).toLocaleTimeString('tr', { hour: '2-digit', minute: '2-digit' }) : 'Eşitleniyor…'), 'Şimdi eşitle', () => k('esitle')),
+      dugmeli('Çıkış yap', 'Buradaki ayarların kalır', 'Çık', () => k('girisCik')));
+  }
   const u = a.guncelleme;
   const DURUM = { bos: 'Yeni sürümler kendiliğinden kurulur', bakiliyor: 'Yeni sürüme bakılıyor…', iniyor: `${u.surum} iniyor, %${u.yuzde}`, hazir: `${u.surum} hazır. Tarayıcıyı kapatınca kurulur`, guncel: 'En yeni sürümü kullanıyorsun', hata: 'Bakılamadı, birazdan tekrar denenecek' };
   const surum = u.durum === 'hazir' ? dugmeli('Sürüm ' + a.surum, DURUM.hazir, 'Şimdi güncelle', () => k('guncelleSimdi')) : dugmeli('Sürüm ' + a.surum, DURUM[u.durum], 'Denetle', () => k('guncelleBak'));
   const kis = el('div', 'kisayollar');
   for (const [t, n] of KISAYOL) { const d = el('div'); d.append(el('kbd', '', t), el('span', '', n)); kis.append(d); }
-  $('ayarlar').replaceChildren(el('h1', '', 'Ayarlar'), ...bolumler, kutu('Güncelleme', [surum]), kutu('Kısayollar', [kis]));
+  $('ayarlar').replaceChildren(el('h1', '', 'Ayarlar'), ...(hesap.length ? [kutu('Hesap', hesap)] : []), ...bolumler, kutu('Güncelleme', [surum]), kutu('Kısayollar', [kis]));
   $('ayarlar').scrollTop = kaydir;
 }

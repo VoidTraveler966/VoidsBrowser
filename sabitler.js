@@ -49,13 +49,18 @@ class Sabitler {
     this.soruyor = false;
     if (response === 0) {
       this.a.depo.v.sabitler = this.liste.filter((x) => x.id !== id);
-      for (const s of [...this.a.sekmeler()]) if (s.sabitId === id) {
-        s.sabitId = 0;
-        if (s.gizli) { if (s.view) s.view.webContents.close(); else this.a.sekmeyiSil(s); }   // arkada açık kalmasın
-      }
+      this.ayikla();
       this.degisti();
     }
     if (this.acik) this.view.webContents.focus();
+  }
+
+  // Artık listede olmayan sabitlerin sekmeleri: gizliyse kapanır ki arkada açık kalmasın.
+  ayikla() {
+    for (const s of [...this.a.sekmeler()]) if (s.sabitId && !this.liste.some((x) => x.id === s.sabitId)) {
+      s.sabitId = 0;
+      if (s.gizli) { if (s.view) s.view.webContents.close(); else this.a.sekmeyiSil(s); }
+    }
   }
 
   // Sekmeden "sabitlemeyi kaldır" da aynı soruyu sorar.

@@ -18,6 +18,7 @@ const { Ekran } = require('./ekran');
 const { Panel, karekod } = require('./panel');
 const { Indirme } = require('./indirme');
 const { gecmisAra } = require('./gecmis');
+const { Giris, ONAY } = require('./giris');
 
 const UST = 44;            // araç çubuğu yüksekliği
 const SERIT = 40;          // sekmeler üstteyken şeridin yüksekliği
@@ -31,7 +32,7 @@ const uykuMs = () => Number(process.env.VOIDS_UYKU_MS) || (depo.v.uyku ? depo.v.
 if (process.env.VOIDS_VERI) app.setPath('userData', process.env.VOIDS_VERI);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let win, depo, engel, ses, sabit, gunc, ekran, panel, indir;
+let win, depo, engel, ses, sabit, gunc, ekran, panel, indir, giris;
 let yenidenAc = false;
 let sekmeler = [];
 let aktifId = 0;
@@ -92,7 +93,7 @@ function yenile() {
       sabitUstte: depo.v.sabitUstte,
       ayar: a && a.ayar ? {
         deger: Object.fromEntries(Object.keys(ayarlar.SECENEK).map((x) => [x, depo.v[x]])),
-        istisnalar: depo.v.istisnalar, koyuIstisna: depo.v.koyuIstisna, izinSayisi: Object.keys(depo.v.izinler).length, surum: app.getVersion(), guncelleme: gunc.d,
+        istisnalar: depo.v.istisnalar, koyuIstisna: depo.v.koyuIstisna, izinSayisi: Object.keys(depo.v.izinler).length, surum: app.getVersion(), guncelleme: gunc.d, giris: giris.acik ? giris.d : null,
         tarzlar: Object.fromEntries(Object.entries(ton.TARZ).map(([a, t]) => [a, { ...ton.arayuz(a), renk: t.renk }])),
       } : null,
     };
@@ -540,6 +541,15 @@ function ayarDegistir({ ad, deger } = {}) {
   depo.kaydet(); yerlestir(); yenile();
 }
 
+// Hesaptan gelen ayarlar ve sabitlenmişler
+function esitUygula({ ayar, sabitler }) {
+  for (const [ad, deger] of Object.entries(ayar)) if (depo.v[ad] !== deger) ayarDegistir({ ad, deger });   // önce tarz, sonra vurgu rengi gelir
+  if (ayar.renk) depo.v.renk = ayar.renk;
+  const eski = depo.v.sabitler; let id = Date.now();
+  depo.v.sabitler = sabitler.map((s) => ({ ...s, id: (eski.find((x) => x.url === s.url) || { id: id++ }).id }));
+  sabit.ayikla();
+  depo.kaydet(); yerlestir(); yenile();
+}
 function ekranAc() { const a = aktif(); if (a && a.view && !a.hata) ekran.ac(a.view); }
 function guncelleSimdi() { if (gunc.d.durum !== 'hazir') return; yenidenAc = true; depo.v.tekDevam = true; app.quit(); }
 
@@ -671,6 +681,11 @@ const KOMUT = {
   ekranKapat: () => { ekran.kapat(); KOMUT.sayfayaDon(); },
   ekranBitir: (x) => { ekran.bitir(x); KOMUT.sayfayaDon(); },
   guncelleSimdi,
+  gir: () => giris.gir(),
+  girisVazgec: () => giris.vazgec(),
+  girisCik: () => giris.cik(),
+  esitle: () => giris.esitle(),
+  girisOnay: () => { if (giris.d.durum !== 'kod') return; clipboard.writeText(giris.d.kod); sekmeAc(ONAY); },
   guncelleBak: () => gunc.bak(),
   hazir: () => yenile(),
 };
@@ -731,6 +746,7 @@ app.whenReady().then(() => {
   });
   engel.bagla(ses, ipcMain);
   izinleriKur();
+  giris = new Giris({ depo, yenile, uygula: esitUygula });
   indir = new Indirme({ depo, yenile, win: () => win });
   indir.bagla(ses);
   ipcMain.on('komut', (e, ad, veri) => {
@@ -753,6 +769,7 @@ app.whenReady().then(() => {
   setInterval(() => { let d = false; for (const s of sekmeler) if (Date.now() - s.son > uykuMs() && uyut(s)) d = true; if (d) yenile(); }, Math.min(60000, uykuMs()));
   setTimeout(() => engel.guncelle(), 20000);
   gunc.basla();
+  giris.basla();
 });
 
 app.on('second-instance', (e, argv) => {
@@ -764,4 +781,4 @@ app.on('second-instance', (e, argv) => {
 });
 app.on('will-quit', () => { if (gunc) gunc.kur(yenidenAc); });
 app.on('window-all-closed', () => app.quit());
-if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran, panel, indir }), sekmeAc, uyut, sagTik };
+if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran, panel, indir, giris }), sekmeAc, uyut, sagTik };
