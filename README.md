@@ -25,12 +25,13 @@ Lacivert, sade ve reklam engelleyicili Windows tarayıcısı. [English below](#e
 - **Sekmeler solda, sağda ya da üstte:** Yerini sen seçersin.
 - **Sabitlenmişler:** Sabitlediğin sekme kapansa da sağ üstte durur, kaldığı yerden açılır.
 - **Köşede video:** Başka sekmeye geçince video küçük pencerede sürer.
+- **GitHub ile giriş (isteğe bağlı):** Ayarların, tarzın ve sabitlediklerin bilgisayarların arasında eşitlenir. Bunlar kendi GitHub hesabındaki gizli bir gist'te durur; geçmişin, şifrelerin ve çerezlerin gönderilmez.
 - **Uyuyan sekmeler:** Kullanmadığın sekmeler belleği boşaltır.
 
 ## Bilinmesi gerekenler
 
 - Arama sonuçları Google'dan gelir, yalnızca renkleri değiştirilir. Bu proje Google'a bağlı değildir.
-- Hesap girişi, Chrome eklentileri ve Netflix gibi korumalı videolar henüz yok.
+- Chrome eklentileri ve Netflix gibi korumalı videolar henüz yok.
 - Açılınca ve 4 saatte bir yeni sürüm var mı diye GitHub'a bakar.
 
 ## Derleme

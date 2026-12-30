@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const ayarlar = require('./ayarlar');
 
-const KIMLIK = process.env.VOIDS_GITHUB_KIMLIK || '';   // OAuth uygulamasının Client ID'si (gizli değildir). Boşken giriş görünmez.
+const KIMLIK = process.env.VOIDS_GITHUB_KIMLIK ?? 'Ov23lidQs9akDxKWEmtV';   // OAuth uygulamasının Client ID'si (gizli değildir). Boşken giriş görünmez.
 const DENEME = process.env.VOIDS_GITHUB_ADRESI;   // sadece testlerde
 const GIRIS = DENEME || 'https://github.com', API = DENEME || 'https://api.github.com';
 const ONAY = 'https://github.com/login/device';

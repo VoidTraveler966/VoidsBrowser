@@ -65,6 +65,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          kimlik=$(grep -oE "Ov23[A-Za-z0-9]+" giris.js)
+          cevap=$(curl -s --max-time 30 -X POST -H 'Accept: application/json' -d "client_id=$kimlik&scope=gist" https://github.com/login/device/code)
+          if [[ "$cevap" == *'"device_code"'* ]]; then echo 'GitHub girişi: kod veriyor'; else echo "GitHub girişi KALDI: $cevap"; exit 1; fi
           curl -sLo /dev/null -w 'site düğmesi adresi: %{http_code}\n' https://voidtraveler966.github.io/Void_traveler/ || true
           curl -sLo /dev/null --max-time 90 -w 'Gitmail adresi: %{http_code}\n' https://gitmail-td5d.onrender.com/ || true
           gh release download --pattern 'VoidsBrowser-Kur-*.exe' --dir eski
