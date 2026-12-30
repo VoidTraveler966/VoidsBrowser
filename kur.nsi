@@ -9,7 +9,7 @@ Unicode true
 !define YENI "$LOCALAPPDATA\Programs\VoidsBrowser-yeni"
 !define ESKI "$LOCALAPPDATA\Programs\VoidsBrowser-eski"
 !ifndef SURUM
-  !define SURUM "0.6.0"
+  !define SURUM "0.6.1"
 !endif
 Name "${AD}"
 OutFile "dist/VoidsBrowser-Kur-${SURUM}.exe"

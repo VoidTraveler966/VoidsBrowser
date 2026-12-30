@@ -1,7 +1,7 @@
 {
   "name": "voids-browser",
   "productName": "Void's Browser",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Void's Browser",
   "author": "VoidTraveler",
   "main": "main.js",

@@ -26,7 +26,8 @@ const YAN = 210;           // yandaki sekme listesi
 const YAN_DAR = 52;
 const BUL = 44;            // sayfada bul çubuğu
 const PAY = 6;             // sayfanın çevresindeki boşluk
-const SITE = 'https://voidtraveler966.github.io/Void_traveler/';
+// Soldaki site düğmeleri. Adres değişirse sadece burası değişir.
+const SITE = { voidTraveler: 'https://voidtraveler966.github.io/Void_traveler/', gitmail: 'https://gitmail-td5d.onrender.com/' };
 const uykuMs = () => Number(process.env.VOIDS_UYKU_MS) || (depo.v.uyku ? depo.v.uyku * 60000 : Infinity);
 
 if (process.env.VOIDS_VERI) app.setPath('userData', process.env.VOIDS_VERI);
@@ -554,7 +555,7 @@ function ekranAc() { const a = aktif(); if (a && a.view && !a.hata) ekran.ac(a.v
 function guncelleSimdi() { if (gunc.d.durum !== 'hazir') return; yenidenAc = true; depo.v.tekDevam = true; app.quit(); }
 
 // Zaten açıksa o sekmeye geçer.
-function siteAc() { const s = sekmeler.find((x) => x.url.startsWith(SITE)); if (s) goster(s); else sekmeAc(SITE); }
+function siteAc(ad) { const s = sekmeler.find((x) => x.url.startsWith(SITE[ad])); if (s) goster(s); else sekmeAc(SITE[ad]); }
 
 function menuAc() {
   const a = aktif();
@@ -575,7 +576,8 @@ function menuAc() {
     { type: 'separator' },
     ...(alan && depo.v.koyuMod ? [{ label: `Koyu mod (${alan})`, type: 'checkbox', checked: koyuMu(a.url), click: koyuSite }] : []),
     { type: 'separator' },
-    { label: 'Void Traveler sitesi', click: siteAc },
+    { label: 'Void Traveler sitesi', click: () => siteAc('voidTraveler') },
+    { label: 'Gitmail', click: () => siteAc('gitmail') },
     { label: 'Ayarlar', click: ayarAc },
   ]).popup({ window: win });
 }
@@ -635,7 +637,8 @@ const KOMUT = {
   yerImiSil: (url) => { depo.v.yerImleri = depo.v.yerImleri.filter((b) => b.url !== url); depo.kaydet(); yenile(); },
   kalkan,
   ayarlar: ayarAc,
-  site: siteAc,
+  site: () => siteAc('voidTraveler'),
+  gitmail: () => siteAc('gitmail'),
   ayar: ayarDegistir,
   istisnaSil: ({ liste, alan }) => { if (!['istisnalar', 'koyuIstisna'].includes(liste)) return; depo.v[liste] = depo.v[liste].filter((x) => x !== alan); koyuyuYenile(); },
   izinSil: () => { depo.v.izinler = {}; depo.kaydet(); yenile(); },

@@ -111,7 +111,7 @@ span.h0 { background: #1d4a73; } span.h1 { background: #553085; } span.h2 { back
 .duz { padding: 7px 14px; background: var(--yuzey2); flex: none; } .duz:hover:not(:disabled) { background: var(--yuzey3); }
 .kisayollar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 24px; background: var(--yuzey); border-radius: 12px; padding: 16px; }
 .kisayollar kbd { display: inline-block; min-width: 96px; font: inherit; color: var(--camgobegi); }
-.yer-ust #yan #ayarDugme, .yer-ust #siteDugme .ad { display: none; }
+.yer-ust #yan #ayarDugme, .yer-ust #siteDugme .ad, .yer-ust #gitmailDugme .ad { display: none; }
 #hata h1 { font-size: 24px; font-weight: 600; margin-top: 6vh; } #hataNe { margin: 10px 0 14px; color: var(--soluk); font-size: 15px; }
 #hataKod { color: var(--soluk); font-size: 12px; }
 #tekrar { margin-top: 24px; padding: 10px 22px; background: var(--camgobegi); color: #050510; font-weight: 600; }

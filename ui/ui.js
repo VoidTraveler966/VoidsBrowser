@@ -155,7 +155,7 @@ $('araForm').addEventListener('submit', (e) => { e.preventDefault(); k('git', $(
 window.voids.dinle('adres-odak', () => setTimeout(() => (d.url || d.ayar || d.gecmiste ? adres : $('araYazi')).focus(), 40));
 
 // Düğmeler
-for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['siteDugme', 'site'], ['ayarDugme', 'ayarlar'], ['indirme', 'indirilenler'], ['sekmeAra', 'sekmeAra'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
+for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['siteDugme', 'site'], ['gitmailDugme', 'gitmail'], ['ayarDugme', 'ayarlar'], ['indirme', 'indirilenler'], ['sekmeAra', 'sekmeAra'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
 $('yenile').addEventListener('click', () => k(d.yukleniyor ? 'dur' : 'yenile'));
 
 // Sayfada bul

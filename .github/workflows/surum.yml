@@ -66,6 +66,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           curl -sLo /dev/null -w 'site düğmesi adresi: %{http_code}\n' https://voidtraveler966.github.io/Void_traveler/ || true
+          curl -sLo /dev/null --max-time 90 -w 'Gitmail adresi: %{http_code}\n' https://gitmail-td5d.onrender.com/ || true
           gh release download --pattern 'VoidsBrowser-Kur-*.exe' --dir eski
           node araclar/windows-dene.js "dist/VoidsBrowser-Kur-${{ needs.derle.outputs.surum }}.exe" eski/*.exe
 
