@@ -1,9 +1,9 @@
-// Açılır paneller: indirilenler, sekme arama, telefona gönder (QR). Hepsi tek görünümü paylaşır.
+// Açılır paneller: indirilenler, sekme arama, telefona gönder (QR), sitelerim. Hepsi tek görünümü paylaşır.
 const { WebContentsView } = require('electron');
 const path = require('path');
 const ton = require('./ton');
 
-const BOY = { indir: [360, 430], ara: [460, 430], qr: [300, 372] };
+const BOY = { indir: [360, 430], ara: [460, 430], qr: [300, 372], site: [320, 246] };
 
 class Panel {
   // arac: { win, yenile, kisayol }

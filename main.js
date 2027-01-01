@@ -26,8 +26,7 @@ const YAN = 210;           // yandaki sekme listesi
 const YAN_DAR = 52;
 const BUL = 44;            // sayfada bul çubuğu
 const PAY = 6;             // sayfanın çevresindeki boşluk
-// Soldaki site düğmeleri. Adres değişirse sadece burası değişir.
-const SITE = { voidTraveler: 'https://voidtraveler966.github.io/Void_traveler/', gitmail: 'https://gitmail-td5d.onrender.com/' };
+const SITE = require('./siteler');
 const uykuMs = () => Number(process.env.VOIDS_UYKU_MS) || (depo.v.uyku ? depo.v.uyku * 60000 : Infinity);
 
 if (process.env.VOIDS_VERI) app.setPath('userData', process.env.VOIDS_VERI);
@@ -71,6 +70,7 @@ function yenile() {
       yukleniyor: !!a && a.yukleniyor,
       engellenen: a ? a.engellenen : 0,
       engelAcik: depo.v.engelleyiciAcik,
+      hesap: giris.acik ? { ad: giris.d.durum === 'girildi' ? giris.d.ad : '' } : null,
       siteAcik: !!a && acikMi(a.url),
       alan: a ? alanAdi(a.url) : '',
       toplam: depo.v.toplamEngellenen,
@@ -555,7 +555,8 @@ function ekranAc() { const a = aktif(); if (a && a.view && !a.hata) ekran.ac(a.v
 function guncelleSimdi() { if (gunc.d.durum !== 'hazir') return; yenidenAc = true; depo.v.tekDevam = true; app.quit(); }
 
 // Zaten açıksa o sekmeye geçer.
-function siteAc(ad) { const s = sekmeler.find((x) => x.url.startsWith(SITE[ad])); if (s) goster(s); else sekmeAc(SITE[ad]); }
+function siteAc(ad) { if (!Object.hasOwn(SITE, ad)) return; panel.kapat(); const { url } = SITE[ad], s = sekmeler.find((x) => x.url.startsWith(url)); if (s) goster(s); else sekmeAc(url); }
+function siteler() { panel.ac('site', Object.entries(SITE).filter(([id]) => id !== 'mail').map(([id, s]) => ({ id, ad: s.ad }))); }
 
 function menuAc() {
   const a = aktif();
@@ -576,8 +577,7 @@ function menuAc() {
     { type: 'separator' },
     ...(alan && depo.v.koyuMod ? [{ label: `Koyu mod (${alan})`, type: 'checkbox', checked: koyuMu(a.url), click: koyuSite }] : []),
     { type: 'separator' },
-    { label: 'Void Traveler sitesi', click: () => siteAc('voidTraveler') },
-    { label: 'Gitmail', click: () => siteAc('gitmail') },
+    { label: 'Sitelerim', submenu: Object.entries(SITE).map(([id, s]) => ({ label: s.ad, click: () => siteAc(id) })) },
     { label: 'Ayarlar', click: ayarAc },
   ]).popup({ window: win });
 }
@@ -637,8 +637,9 @@ const KOMUT = {
   yerImiSil: (url) => { depo.v.yerImleri = depo.v.yerImleri.filter((b) => b.url !== url); depo.kaydet(); yenile(); },
   kalkan,
   ayarlar: ayarAc,
-  site: () => siteAc('voidTraveler'),
-  gitmail: () => siteAc('gitmail'),
+  site: siteAc,
+  mail: () => siteAc('mail'),
+  siteler,
   ayar: ayarDegistir,
   istisnaSil: ({ liste, alan }) => { if (!['istisnalar', 'koyuIstisna'].includes(liste)) return; depo.v[liste] = depo.v[liste].filter((x) => x !== alan); koyuyuYenile(); },
   izinSil: () => { depo.v.izinler = {}; depo.kaydet(); yenile(); },

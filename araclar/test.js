@@ -81,8 +81,8 @@ const sunucu = http.createServer((q, r) => {
   }
   // Void Traveler düğmesi
   await app.evaluate(({ session }) => session.fromPartition('persist:voids').protocol.handle('https', () => new Response('<title>Void Traveler</title>', { headers: { 'content-type': 'text/html' } })));
-  const once = await D(); await ui.click('#siteDugme'); await bekle(900); d = await D(); const vt = d.aktifId; ok('site düğmesi', d.s.length === once.s.length + 1 && d.s.find((x) => x.id === vt).url === 'https://voidtraveler966.github.io/Void_traveler/', d);
-  await app.evaluate((_, i) => __voids.KOMUT.sec(i), once.aktifId); await ui.click('#siteDugme'); await bekle(400); d = await D(); ok('açıksa ona geçti', d.aktifId === vt && d.s.length === once.s.length + 1); cek('19-site');
+  const siteGec = async () => { await ui.click('#siteler'); await bekle(400); await Promise.race([app.windows().find((w) => w.url().includes('panel.html')).click('#siteListe button:nth-child(1)'), bekle(900)]); }; const once = await D(); await siteGec(); await bekle(900); d = await D(); const vt = d.aktifId; ok('site düğmesi', d.s.length === once.s.length + 1 && d.s.find((x) => x.id === vt).url === 'https://voidtraveler966.github.io/Void_traveler/', d);
+  await app.evaluate((_, i) => __voids.KOMUT.sec(i), once.aktifId); await siteGec(); await bekle(400); d = await D(); ok('açıksa ona geçti', d.aktifId === vt && d.s.length === once.s.length + 1); cek('19-site');
   await app.evaluate((_, i) => __voids.KOMUT.kapat(i), vt); await bekle(500); await app.evaluate((_, i) => __voids.KOMUT.sec(i), once.aktifId); await app.evaluate(({ session }) => session.fromPartition('persist:voids').protocol.unhandle('https')); await bekle(300);
   // Ekran görüntüsü
   await app.evaluate(({ app: a }, k) => a.setPath('pictures', k), veri);

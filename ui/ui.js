@@ -54,6 +54,20 @@ function sabitleriCiz() {
   }));
 }
 
+// Sağ üstte GitHub profil resmi; girilmediyse kişi simgesi. İkisi de Ayarlar'ı açar.
+let profilImza = '';
+function profiliCiz() {
+  const im = JSON.stringify(d.hesap), b = $('profil');
+  if (im === profilImza) return;
+  profilImza = im;
+  b.hidden = !d.hesap;
+  if (!d.hesap) return;
+  const { ad } = d.hesap;
+  b.title = ad ? 'Hesabın: ' + ad : 'GitHub ile giriş'; b.setAttribute('aria-label', b.title);
+  if (ad) b.replaceChildren(favYap(`https://github.com/${encodeURIComponent(ad)}.png?size=64`, ad));
+  else b.innerHTML = '<svg viewBox="0 0 16 16"><circle cx="8" cy="5.500" r="2.700"/><path d="M2.800 13.500c.6-2.800 2.600-4 5.200-4s4.600 1.200 5.200 4"/></svg>';
+}
+
 let kareImza = '';
 function kareleriCiz() {
   const im = JSON.stringify(d.yerImleri);
@@ -92,6 +106,7 @@ window.voids.dinle('durum', (yeni) => {
   if (d.aktifId !== oncekiAktif) { duzenleniyor = false; oncekiAktif = d.aktifId; $('araYazi').value = ''; }
   sekmeleriCiz();
   sabitleriCiz();
+  profiliCiz();
   if (!duzenleniyor) $('adres').value = d.arama || d.url;
   $('aramaEtiketi').hidden = !d.arama;
   $('geri').disabled = !d.geri; $('ileri').disabled = !d.ileri; $('yenile').disabled = !d.url;
@@ -155,7 +170,7 @@ $('araForm').addEventListener('submit', (e) => { e.preventDefault(); k('git', $(
 window.voids.dinle('adres-odak', () => setTimeout(() => (d.url || d.ayar || d.gecmiste ? adres : $('araYazi')).focus(), 40));
 
 // Düğmeler
-for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['siteDugme', 'site'], ['gitmailDugme', 'gitmail'], ['ayarDugme', 'ayarlar'], ['indirme', 'indirilenler'], ['sekmeAra', 'sekmeAra'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
+for (const [id, ad] of [['yeni', 'yeniSekme'], ['geri', 'geri'], ['ileri', 'ileri'], ['yildiz', 'yerImi'], ['kalkan', 'kalkan'], ['koyu', 'koyu'], ['kose', 'kose'], ['daralt', 'yanDar'], ['raptiye', 'sabitListe'], ['ekranDugme', 'ekran'], ['guncelle', 'guncelleSimdi'], ['mailDugme', 'mail'], ['siteler', 'siteler'], ['profil', 'ayarlar'], ['ayarDugme', 'ayarlar'], ['indirme', 'indirilenler'], ['sekmeAra', 'sekmeAra'], ['menu', 'menu'], ['tekrar', 'yenile'], ['bulKapat', 'bulKapat']]) $(id).addEventListener('click', () => k(ad));
 $('yenile').addEventListener('click', () => k(d.yukleniyor ? 'dur' : 'yenile'));
 
 // Sayfada bul

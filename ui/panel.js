@@ -63,6 +63,17 @@ function koduCiz({ kod, alan }) {
   kod.forEach((s, y) => [...s].forEach((v, i) => { if (v === '1') x.fillRect((i + 4) * b, (y + 4) * b, b, b); }));
 }
 
+const SIMGE = {
+  voidTraveler: 'M11.600 8a3.600 3.600 0 1 1-7.200 0 3.600 3.600 0 0 1 7.200 0zM4.700 9.500C2.500 10.900 1.200 12.200 1.600 12.800c.6.9 4-.6 7.600-3.200s6-5.500 5.300-6.400c-.4-.6-2 0-4.100 1.200',
+  mcbot: 'M3 5.500h10v7H3zM8 5.500V3M6 8.500v1M10 8.500v1',
+  coloredBlocks: 'M8 2l5.500 3v6L8 14l-5.500-3V5zM2.500 5 8 8l5.500-3M8 8v6',
+  horseStats: 'M3 13V9M6.300 13V5M9.700 13V7.500M13 13V3',
+  eklenti: 'M8 2.500v7M5 6.800l3 3 3-3M3 11v2.500h10V11',
+};
+function siteleriCiz(l) {
+  $('siteListe').replaceChildren(...l.map((s) => { const b = dugme('', `<svg viewBox="0 0 16 16"><path d="${SIMGE[s.id]}"/></svg>`, s.ad, () => k('site', s.id)); b.append(yaziEl(s.ad)); return b; }));
+}
+
 window.voids.dinle('durum', (d) => {
   document.body.className = 'renk-' + d.renk; temaUygula(d.tema);
   if (d.indirilenler) inenleriCiz(d.indirilenler);
@@ -70,8 +81,9 @@ window.voids.dinle('durum', (d) => {
 });
 window.voids.dinle('panel', (p) => {
   tur = p.tur;
-  for (const t of ['indir', 'ara', 'qr']) $('p-' + t).hidden = t !== tur;
+  for (const t of ['indir', 'ara', 'qr', 'site']) $('p-' + t).hidden = t !== tur;
   if (tur === 'ara') { secili = 0; $('sekmeYazi').value = ''; $('sonuclar').replaceChildren(); $('sekmeYazi').focus(); }
+  if (tur === 'site') siteleriCiz(p.veri);
   if (tur === 'qr') koduCiz(p.veri);
 });
 $('klasorAc').addEventListener('click', () => k('indirmeKlasoru'));

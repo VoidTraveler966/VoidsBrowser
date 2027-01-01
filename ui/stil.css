@@ -111,7 +111,7 @@ span.h0 { background: #1d4a73; } span.h1 { background: #553085; } span.h2 { back
 .duz { padding: 7px 14px; background: var(--yuzey2); flex: none; } .duz:hover:not(:disabled) { background: var(--yuzey3); }
 .kisayollar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 24px; background: var(--yuzey); border-radius: 12px; padding: 16px; }
 .kisayollar kbd { display: inline-block; min-width: 96px; font: inherit; color: var(--camgobegi); }
-.yer-ust #yan #ayarDugme, .yer-ust #siteDugme .ad, .yer-ust #gitmailDugme .ad { display: none; }
+.yer-ust #yan #ayarDugme { display: none; }
 #hata h1 { font-size: 24px; font-weight: 600; margin-top: 6vh; } #hataNe { margin: 10px 0 14px; color: var(--soluk); font-size: 15px; }
 #hataKod { color: var(--soluk); font-size: 12px; }
 #tekrar { margin-top: 24px; padding: 10px 22px; background: var(--camgobegi); color: #050510; font-weight: 600; }
@@ -150,3 +150,9 @@ progress { appearance: none; width: 100%; height: 4px; border: 0; margin-top: 2p
 .gec .sil { width: 26px; height: 26px; visibility: hidden; } .gec:hover .sil, .gec:focus-within .sil { visibility: visible; }
 .kodSatiri { display: flex; gap: 6px; flex: none; } .girisKodu { user-select: text; color: var(--camgobegi); font-size: 17px; font-weight: 600; letter-spacing: .06em; }
 .girisKodu { white-space: nowrap; }
+#mailDugme { width: auto; padding: 0 10px; white-space: nowrap; }
+#profil .fav { width: 26px; height: 26px; border-radius: 50%; font-size: 13px; }
+@media (max-width: 760px) { #mailDugme { display: none; } }
+#siteListe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#siteListe button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 88px; padding: 6px 2px; border-radius: 10px; font-size: 12px; } #siteListe button:hover, #siteListe button:focus-visible { background: var(--yuzey2); }
+#siteListe svg { width: 28px; height: 28px; stroke: var(--camgobegi); stroke-width: 1.2; }
