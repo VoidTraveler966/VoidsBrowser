@@ -3,7 +3,7 @@ const { WebContentsView } = require('electron');
 const path = require('path');
 const ton = require('./ton');
 
-const BOY = { indir: [360, 430], ara: [460, 430], qr: [300, 372], site: [320, 246] };
+const BOY = { indir: [360, 430], ara: [460, 430], qr: [300, 372], site: [320, 0] };
 
 class Panel {
   // arac: { win, yenile, kisayol }
@@ -26,7 +26,8 @@ class Panel {
   renk() { this.view.setBackgroundColor(ton.hex('#14152a')); }
   yerlestir() {
     if (!this.tur) return;
-    const [w, h] = this.a.win.getContentSize(), [g, y] = BOY[this.tur];
+    const [w, h] = this.a.win.getContentSize(), g = BOY[this.tur][0];
+    const y = BOY[this.tur][1] || 56 + 92 * Math.ceil(this.veri.length / 3);   // siteler: satır sayısı kadar
     const gen = Math.min(g, w - 16);
     this.view.setBounds({ x: this.tur === 'ara' ? Math.round((w - gen) / 2) : w - gen - 8, y: 48, width: gen, height: Math.min(y, h - 60) });
   }
@@ -42,6 +43,7 @@ class Panel {
     this.view.webContents.send('panel', { tur, veri });
     this.a.yenile();
   }
+  degis(veri) { this.veri = veri; this.yerlestir(); this.view.webContents.send('panel', { tur: this.tur, veri }); }
   kapat(sayfayaDon) {
     if (!this.tur) return;
     this.kapandi = { tur: this.tur, t: Date.now() };

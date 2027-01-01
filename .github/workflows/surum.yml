@@ -68,7 +68,7 @@ jobs:
           kimlik=$(grep -oE "Ov23[A-Za-z0-9]+" giris.js)
           cevap=$(curl -s --max-time 30 -X POST -H 'Accept: application/json' -d "client_id=$kimlik&scope=gist" https://github.com/login/device/code)
           if [[ "$cevap" == *'"device_code"'* ]]; then echo 'GitHub girişi: kod veriyor'; else echo "GitHub girişi KALDI: $cevap"; exit 1; fi
-          for u in $(node -p "Object.values(require('./siteler')).map((s) => s.url).join(' ')"); do
+          for u in $(node -p "Object.values(require('./siteler')).map((s) => s.url).join(' ')") https://voidtraveler966.github.io/Void_traveler/uygulamalar/notlar/; do
             kod=$(curl -sLo /dev/null --max-time 90 -w '%{http_code}' "$u" || true); echo "site: $u $kod"
             if [[ "$u" == *github.io* && "$kod" != 200 ]]; then echo 'Site KALDI'; exit 1; fi
           done

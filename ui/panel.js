@@ -70,7 +70,7 @@ const SIMGE = {
   horseStats: 'M3 13V9M6.300 13V5M9.700 13V7.500M13 13V3',
 };
 function siteleriCiz(l) {
-  $('siteListe').replaceChildren(...l.map((s) => { const b = dugme('', `<svg viewBox="0 0 16 16"><path d="${SIMGE[s.id]}"/></svg>`, s.ad, () => k('site', s.id)); b.append(yaziEl(s.ad)); return b; }));
+  $('siteListe').replaceChildren(...l.map((s) => { const b = dugme('', SIMGE[s.id] ? `<svg viewBox="0 0 16 16"><path d="${SIMGE[s.id]}"/></svg>` : '', s.ad, () => k('site', s.id)); if (!SIMGE[s.id]) b.append(favYap(s.simge, s.ad)); b.append(yaziEl(s.ad)); return b; }));
 }
 
 window.voids.dinle('durum', (d) => {

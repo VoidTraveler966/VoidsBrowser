@@ -27,6 +27,8 @@ const YAN_DAR = 52;
 const BUL = 44;            // sayfada bul çubuğu
 const PAY = 6;             // sayfanın çevresindeki boşluk
 const SITE = require('./siteler');
+const { Uygulamalar, KOK } = require('./uygulamalar');
+const uyg = new Uygulamalar();
 const uykuMs = () => Number(process.env.VOIDS_UYKU_MS) || (depo.v.uyku ? depo.v.uyku * 60000 : Infinity);
 
 if (process.env.VOIDS_VERI) app.setPath('userData', process.env.VOIDS_VERI);
@@ -555,8 +557,15 @@ function ekranAc() { const a = aktif(); if (a && a.view && !a.hata) ekran.ac(a.v
 function guncelleSimdi() { if (gunc.d.durum !== 'hazir') return; yenidenAc = true; depo.v.tekDevam = true; app.quit(); }
 
 // Zaten açıksa o sekmeye geçer.
-function siteAc(ad) { if (!Object.hasOwn(SITE, ad)) return; panel.kapat(); const { url } = SITE[ad], s = sekmeler.find((x) => x.url.startsWith(url)); if (s) goster(s); else sekmeAc(url); }
-function siteler() { panel.ac('site', Object.entries(SITE).filter(([id]) => id !== 'mail').map(([id, s]) => ({ id, ad: s.ad }))); }
+const tumSiteler = () => ({ ...SITE, ...uyg.siteler() });
+function siteAc(ad) {
+  const l = tumSiteler(); if (!Object.hasOwn(l, ad)) return;
+  panel.kapat();
+  const { url } = l[ad], s = sekmeler.find((x) => x.url.startsWith(url) && (url.startsWith(KOK) || !x.url.startsWith(KOK)));   // uygulamalar Void Traveler sitesinin altında durur, karışmasın
+  if (s) goster(s); else sekmeAc(url);
+}
+const siteListesi = () => Object.entries(tumSiteler()).filter(([id]) => id !== 'mail').map(([id, s]) => ({ id, ad: s.ad, simge: s.simge }));
+function siteler() { panel.ac('site', siteListesi()); uyg.getir().then((yeni) => { if (yeni && panel.tur === 'site') panel.degis(siteListesi()); }); }
 
 function menuAc() {
   const a = aktif();
@@ -577,7 +586,7 @@ function menuAc() {
     { type: 'separator' },
     ...(alan && depo.v.koyuMod ? [{ label: `Koyu mod (${alan})`, type: 'checkbox', checked: koyuMu(a.url), click: koyuSite }] : []),
     { type: 'separator' },
-    { label: 'Sitelerim', submenu: Object.entries(SITE).map(([id, s]) => ({ label: s.ad, click: () => siteAc(id) })) },
+    { label: 'Sitelerim', submenu: Object.entries(tumSiteler()).map(([id, s]) => ({ label: s.ad, click: () => siteAc(id) })) },
     { label: 'Ayarlar', click: ayarAc },
   ]).popup({ window: win });
 }
@@ -773,6 +782,7 @@ app.whenReady().then(() => {
   setInterval(() => { let d = false; for (const s of sekmeler) if (Date.now() - s.son > uykuMs() && uyut(s)) d = true; if (d) yenile(); }, Math.min(60000, uykuMs()));
   setTimeout(() => engel.guncelle(), 20000);
   gunc.basla();
+  uyg.getir();
   giris.basla();
 });
 
@@ -785,4 +795,4 @@ app.on('second-instance', (e, argv) => {
 });
 app.on('will-quit', () => { if (gunc) gunc.kur(yenidenAc); });
 app.on('window-all-closed', () => app.quit());
-if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran, panel, indir, giris }), sekmeAc, uyut, sagTik };
+if (process.env.VOIDS_TEST) module.exports = globalThis.__voids = { KOMUT, durum: () => ({ sekmeler, aktifId, depo, gunc, ekran, panel, indir, giris, uyg }), sekmeAc, uyut, sagTik };
