@@ -68,7 +68,6 @@ const SIMGE = {
   mcbot: 'M3 5.500h10v7H3zM8 5.500V3M6 8.500v1M10 8.500v1',
   coloredBlocks: 'M8 2l5.500 3v6L8 14l-5.500-3V5zM2.500 5 8 8l5.500-3M8 8v6',
   horseStats: 'M3 13V9M6.300 13V5M9.700 13V7.500M13 13V3',
-  eklenti: 'M8 2.500v7M5 6.800l3 3 3-3M3 11v2.500h10V11',
 };
 function siteleriCiz(l) {
   $('siteListe').replaceChildren(...l.map((s) => { const b = dugme('', `<svg viewBox="0 0 16 16"><path d="${SIMGE[s.id]}"/></svg>`, s.ad, () => k('site', s.id)); b.append(yaziEl(s.ad)); return b; }));

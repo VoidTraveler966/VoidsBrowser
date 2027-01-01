@@ -6,5 +6,4 @@ module.exports = {
   mcbot: { ad: 'MCBot', url: G + 'mcbotwebsite/' },
   coloredBlocks: { ad: 'ColoredBlocks', url: G + 'ColoredBlocksWebsite/' },
   horseStats: { ad: 'Horse Stats', url: G + 'horsestatswebsite/' },
-  eklenti: { ad: 'Eklenti Aktarıcı', url: G + 'eklentiaktarici/' },
 };
